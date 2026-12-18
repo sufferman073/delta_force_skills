@@ -1,12 +1,19 @@
 package com.rzy.dealt_force_skills.config;
 
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import com.electronwill.nightconfig.core.file.FileNotFoundAction;
+import com.electronwill.nightconfig.core.io.WritingException;
+import com.electronwill.nightconfig.toml.TomlWriter;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -17,7 +24,6 @@ public final class DealtForceShopConfig {
     private static final Set<String> COMMENTED_PATHS = new HashSet<>();
     private static CommentedFileConfig config;
     private static boolean dirty;
-    private static boolean initialPopulationComplete;
 
     private DealtForceShopConfig() {
     }
@@ -28,7 +34,7 @@ public final class DealtForceShopConfig {
 
     public static synchronized boolean reload() {
         Path path = configPath();
-        CommentedFileConfig replacement = CommentedFileConfig.builder(path).sync().build();
+        CommentedFileConfig replacement = createConfig(path);
         try {
             replacement.load();
         } catch (RuntimeException error) {
@@ -49,9 +55,34 @@ public final class DealtForceShopConfig {
     }
 
     public static synchronized void flush() {
-        if (config != null && dirty) {
-            config.save();
+        if (config == null || !dirty) {
+            return;
+        }
+        Path target = config.getNioPath().toAbsolutePath();
+        Path temporary = null;
+        try {
+            if (Files.isSymbolicLink(target)) {
+                target = target.toRealPath();
+            }
+            temporary = Files.createTempFile(target.getParent(), FILE_NAME + ".", ".tmp");
+            try (var writer = Files.newBufferedWriter(temporary)) {
+                new TomlWriter().write(config, writer);
+            }
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
             dirty = false;
+        } catch (IOException | RuntimeException error) {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException cleanupError) {
+                    error.addSuppressed(cleanupError);
+                }
+            }
+            throw new WritingException("Unable to save " + target, error);
         }
     }
 
@@ -65,7 +96,6 @@ public final class DealtForceShopConfig {
 
     public static synchronized void finishInitialPopulation() {
         flush();
-        initialPopulationComplete = true;
     }
 
     public static int intValue(String path, int defaultValue) {
@@ -75,10 +105,13 @@ public final class DealtForceShopConfig {
 
     public static synchronized void setIntValue(String path, int value) {
         CommentedFileConfig current = config();
-        current.set(path, Math.max(0, value));
+        int price = Math.max(0, value);
+        if (!Integer.valueOf(price).equals(current.get(path))) {
+            current.set(path, price);
+            dirty = true;
+        }
         ensureComment(current, path, value);
-        current.save();
-        dirty = false;
+        flush();
     }
 
     public static double doubleValue(String path, double defaultValue) {
@@ -102,10 +135,6 @@ public final class DealtForceShopConfig {
             dirty = true;
         }
         ensureComment(current, path, defaultValue);
-        if (initialPopulationComplete && dirty) {
-            current.save();
-            dirty = false;
-        }
         if (!sameValueKind(configured, defaultValue)) {
             LOGGER.warn("Ignoring invalid value at {} in {}: expected {}, got {}", path, FILE_NAME,
                     defaultValue.getClass().getSimpleName(), configured.getClass().getSimpleName());
@@ -116,10 +145,14 @@ public final class DealtForceShopConfig {
 
     private static CommentedFileConfig config() {
         if (config == null) {
-            config = CommentedFileConfig.builder(configPath()).sync().build();
+            config = createConfig(configPath());
             config.load();
         }
         return config;
+    }
+
+    private static CommentedFileConfig createConfig(Path path) {
+        return CommentedFileConfig.builder(path).sync().onFileNotFound(FileNotFoundAction.READ_NOTHING).build();
     }
 
     private static Path configPath() {
@@ -138,7 +171,10 @@ public final class DealtForceShopConfig {
         String detail = defaultValue instanceof Boolean
                 ? "Enabled flag. Default: " + defaultValue + "."
                 : "Prices are Haff coins. Default: " + defaultValue + ".";
-        current.setComment(path, "Shop value for " + path + ". " + detail + " Applies after /reload.");
-        dirty = true;
+        String comment = "Shop value for " + path + ". " + detail + " Applies after /reload.";
+        if (!comment.equals(current.getComment(path))) {
+            current.setComment(path, comment);
+            dirty = true;
+        }
     }
 }

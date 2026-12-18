@@ -38,13 +38,6 @@ public final class RaidHubMenu {
             if (RaidMatches.belongs(owner)) {
                 if (RaidMatches.participating(owner)) {
                     button(10, Items.CHEST, "副本储物", () -> { RaidPlayCommands.editable(owner, true); RaidAssetMenus.openStorage(owner); });
-                    int slot = 19;
-                    for (String marker : RaidMatches.conditionalIds(owner)) {
-                        if (slot >= 45) break;
-                        button(slot++, Items.ENDER_PEARL, "申请条件撤离 · " + marker, () -> {
-                            if (!RaidMatches.conditional(owner, marker)) owner.sendSystemMessage(Component.literal("请到撤离区域，满足占格比例和付款条件后再申请。"));
-                        });
-                    }
                 } else button(10, Items.ENDER_EYE, "切换队友观战视角", () -> RaidMatches.spectate(owner));
                 return;
             }

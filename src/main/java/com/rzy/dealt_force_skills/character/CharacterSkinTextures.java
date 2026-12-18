@@ -10,7 +10,9 @@ public final class CharacterSkinTextures {
     private static final String ROOT = "textures/entity/character_skins/";
 
     private static final Map<String, ResourceLocation> SKINS = Map.ofEntries(
-            Map.entry(ModCharacters.SINEVA_ID, skin("sineva")),
+            Map.entry(ModCharacters.SINEVA_ID, skin("sineva_default")),
+            Map.entry(ModCharacters.CHAMBER_ID, skin("chamber")),
+            Map.entry(ModCharacters.CORPS_ID, skin("corps")),
             Map.entry(ModCharacters.ULURU_ID, skin("uluru")),
             Map.entry(ModCharacters.GIZMO_ID, skin("gizmo")),
             Map.entry(ModCharacters.SHEPHERD_ID, skin("shepherd")),
@@ -43,10 +45,12 @@ public final class CharacterSkinTextures {
     // Folder classifications are authoritative; wide uses Minecraft's "default" model key.
     private static final Map<String, String> MODELS = Map.ofEntries(
             Map.entry(ModCharacters.SINEVA_ID, "default"),
+            Map.entry(ModCharacters.CHAMBER_ID, "slim"),
+            Map.entry(ModCharacters.CORPS_ID, "default"),
             Map.entry(ModCharacters.ULURU_ID, "default"),
-            Map.entry(ModCharacters.GIZMO_ID, "default"),
+            Map.entry(ModCharacters.GIZMO_ID, "slim"),
             Map.entry(ModCharacters.SHEPHERD_ID, "default"),
-            Map.entry(ModCharacters.N_TWO_ID, "slim"),
+            Map.entry(ModCharacters.N_TWO_ID, "default"),
             Map.entry(ModCharacters.D_WOLF_ID, "default"),
             Map.entry(ModCharacters.VYRON_ID, "default"),
             Map.entry(ModCharacters.NOX_ID, "default"),
@@ -71,6 +75,12 @@ public final class CharacterSkinTextures {
             Map.entry(ModCharacters.SAEED_ID, "default"),
             Map.entry(ModCharacters.GHROTH_ID, "default")
     );
+
+    private static final ResourceLocation SINEVA_SUIT = skin("sineva");
+
+    public static Optional<ResourceLocation> skinFor(String characterId, boolean suitActive) {
+        return suitActive && ModCharacters.SINEVA_ID.equals(characterId) ? Optional.of(SINEVA_SUIT) : skinFor(characterId);
+    }
 
     private CharacterSkinTextures() {
     }

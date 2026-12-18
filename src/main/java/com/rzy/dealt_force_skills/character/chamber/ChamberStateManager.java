@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.chamber;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
@@ -30,15 +31,23 @@ import java.util.List;
 import java.util.Optional;
 
 public final class ChamberStateManager {
-    public static final int TELEPORT_COOLDOWN_TICKS = 30 * 20;
-    public static final int TRAP_COOLDOWN_TICKS = 30 * 20;
-    public static final int HEADHUNTER_COOLDOWN_TICKS = 60 * 20;
-    public static final int TOUR_DE_FORCE_COOLDOWN_TICKS = 120 * 20;
-    public static final int TOUR_SLOW_FIELD_TRIGGER_INTERVAL_TICKS = 5 * 20;
-    public static final double TELEPORT_RADIUS = 30.0D;
+    public static volatile int TELEPORT_COOLDOWN_TICKS = DealtForceConfig.bind("TELEPORT_COOLDOWN_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.chamber.chamber_state_manager.teleport_cooldown_ticks", 30 * 20))));
+    public static volatile int TRAP_COOLDOWN_TICKS = DealtForceConfig.bind("TRAP_COOLDOWN_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.chamber.chamber_state_manager.trap_cooldown_ticks", 30 * 20))));
+    public static volatile int HEADHUNTER_COOLDOWN_TICKS = DealtForceConfig.bind("HEADHUNTER_COOLDOWN_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.chamber.chamber_state_manager.headhunter_cooldown_ticks", 60 * 20))));
+    public static volatile int TOUR_DE_FORCE_COOLDOWN_TICKS = DealtForceConfig.bind("TOUR_DE_FORCE_COOLDOWN_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.chamber.chamber_state_manager.tour_de_force_cooldown_ticks", 120 * 20))));
+    public static volatile int TOUR_SLOW_FIELD_TRIGGER_INTERVAL_TICKS = DealtForceConfig.bind("TOUR_SLOW_FIELD_TRIGGER_INTERVAL_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.chamber.chamber_state_manager.tour_slow_field_trigger_interval_ticks", 5 * 20))));
+    public static volatile double TELEPORT_RADIUS = DealtForceConfig.bind("TELEPORT_RADIUS",
+            () -> Math.max(0D, Math.min(128D, DealtForceConfig.doubleValue("characters.chamber.chamber_state_manager.teleport_radius", 30.0D))));
     private static final double MARKER_SEARCH_RANGE = 180.0D;
-    private static final long ROUND_TAX = 3000L;
-    private static final double HAFF_INCOME_MULTIPLIER = 1.25D;
+    private static volatile long ROUND_TAX = DealtForceConfig.bind("ROUND_TAX",
+            () -> Math.max(0L, Math.min(72000000L, DealtForceConfig.longValue("characters.chamber.chamber_state_manager.round_tax", 3000L))));
+    private static volatile double HAFF_INCOME_MULTIPLIER = DealtForceConfig.bind("HAFF_INCOME_MULTIPLIER",
+            () -> Math.max(0D, DealtForceConfig.doubleValue("characters.chamber.chamber_state_manager.haff_income_multiplier", 1.25D)));
 
     private static final String ROOT_TAG = DealtForceSkillsMod.MODID + ".chamber";
     private static final String INITIALIZED = "Initialized";

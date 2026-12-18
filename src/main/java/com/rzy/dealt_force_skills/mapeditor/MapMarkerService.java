@@ -151,7 +151,12 @@ public final class MapMarkerService {
         MapMarkerData data = MapMarkerData.get(level.getServer());
         List<String> errors = new ArrayList<>(data.errors()), warnings = new ArrayList<>();
         Map<String, MapMarker> ids = new HashMap<>();
-        for (MapMarker marker : data.all()) if (ids.putIfAbsent(marker.id(), marker) != null) errors.add("Duplicate ID: " + marker.id());
+        Set<String> doorSwitches = new HashSet<>();
+        for (MapMarker marker : data.all()) {
+            if (ids.putIfAbsent(marker.id(), marker) != null) errors.add("Duplicate ID: " + marker.id());
+            if (marker.dimension().equals(level.dimension().location().toString()) && marker.kind().equals("interact.switch_door"))
+                doorSwitches.addAll(MarkerRules.switchIds(marker.config()));
+        }
         for (MapMarker marker : data.all()) {
             if (!marker.dimension().equals(level.dimension().location().toString())) continue;
             String label = marker.id() + ": "; JsonObject config = marker.config();
@@ -165,7 +170,10 @@ public final class MapMarkerService {
                 else if (MarkerRules.requiredSwitchCount(config) > switches.size())
                     errors.add(label + "requiredSwitchCount exceeds linked switch count: " + switches.size());
             }
-            if (marker.kind().equals("switch.evac") && config.getAsJsonArray("extractionIds").size() == 0) errors.add(label + "extractionIds is empty");
+            if (marker.kind().equals("interact.switch_door") && MarkerRules.switchIds(config).isEmpty())
+                errors.add(label + "switchIds is required before export");
+            if (marker.kind().equals("switch.evac") && config.getAsJsonArray("extractionIds").size() == 0 && !doorSwitches.contains(marker.id()))
+                errors.add(label + "switch has no linked extraction or door");
             for (String ref : references(marker)) {
                 MapMarker target = ids.get(ref);
                 if (target == null || !target.dimension().equals(marker.dimension())) { errors.add(label + "missing/cross-dimension reference " + ref); continue; }
@@ -175,7 +183,8 @@ public final class MapMarkerService {
                         errors.add(label + "timed extraction must reference this switch: " + ref);
                 } else {
                     if (!target.kind().equals("switch.evac")) errors.add(label + "switchIds/switchId must target switch.evac: " + ref);
-                    else if (!references(target).contains(marker.id()) || !target.config().get("startCountdownOnInteract").getAsBoolean())
+                    else if ((!marker.kind().equals("interact.switch_door") && !references(target).contains(marker.id()))
+                            || !target.config().get("startCountdownOnInteract").getAsBoolean())
                         errors.add(label + "switch must link back and start countdown: " + ref);
                 }
             }
@@ -186,7 +195,7 @@ public final class MapMarkerService {
             for (BlockPos target : targets(marker)) {
                 if (!level.hasChunkAt(target)) { warnings.add(label + "target chunk unloaded: " + target); continue; }
                 if (level.getBlockState(target).isAir()) errors.add(label + "interaction target is air: " + target);
-                else if (marker.kind().equals("interact.paid_door") && !level.getBlockState(target).is(BlockTags.DOORS))
+                else if ((marker.kind().equals("interact.paid_door") || marker.kind().equals("interact.switch_door")) && !level.getBlockState(target).is(BlockTags.DOORS))
                     warnings.add(label + "target is not tagged as a door: " + target);
             }
             if (marker.kind().startsWith("loot.")) {

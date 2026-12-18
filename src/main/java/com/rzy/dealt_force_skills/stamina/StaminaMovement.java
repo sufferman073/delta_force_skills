@@ -78,7 +78,7 @@ public final class StaminaMovement {
                                  boolean allowed, boolean active, double cost) {
         int ticks = allowed ? Math.max(0, state.getInt(key) - 1) : 0;
         // Missing movement packets or a brief flag drop must not toggle the attribute every tick.
-        if (allowed && active && StaminaManager.consume(player, cost) == StaminaManager.ConsumeResult.SUCCESS) {
+        if (allowed && active && StaminaManager.maintain(player, cost) == StaminaManager.ConsumeResult.SUCCESS) {
             ticks = StaminaRules.BOOST_GRACE_TICKS;
         }
         state.putInt(key, ticks);

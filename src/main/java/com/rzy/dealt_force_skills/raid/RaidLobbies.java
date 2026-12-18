@@ -14,6 +14,9 @@ import java.util.*;
 public final class RaidLobbies {
     public interface Sink {
         boolean available(ServerPlayer player);
+        default String unavailableReason(ServerPlayer player) {
+            return available(player) ? null : "当前状态暂不允许进入绝密局，请稍后重试。";
+        }
         void prepare(MinecraftServer server, UUID id, String map, RaidSpawnRules.Plan plan);
     }
     public record DraftView(UUID captain, String map, boolean matching, UUID match, List<UUID> members, List<UUID> invited) { }
@@ -197,8 +200,11 @@ public final class RaidLobbies {
     }
     public static void clear(MinecraftServer server) { STATES.remove(server); }
     private static void requireFree(ServerPlayer player, State state, Sink sink) {
-        require(sink.available(player) && !state.queued.contains(player.getUUID()) && findDraft(state, player.getUUID()) == null,
-                "当前已在进图队伍或比赛中，请先处理已有状态");
+        String unavailable = sink.unavailableReason(player);
+        if (unavailable != null) throw new IllegalStateException(unavailable.isBlank()
+                ? "当前状态暂不允许进入绝密局，请稍后重试。" : unavailable);
+        require(!state.queued.contains(player.getUUID()), "你已在绝密局进图队列中，请先取消或完成当前队列。");
+        require(findDraft(state, player.getUUID()) == null, "你有尚未完成的组队或邀请，请先处理当前组队状态。");
     }
     private static Draft findDraft(State state, UUID player) {
         return state.drafts.values().stream().filter(d -> d.members.contains(player)).findFirst().orElse(null);

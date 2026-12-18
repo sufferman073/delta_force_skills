@@ -35,6 +35,10 @@ public class C2S_OpenSelectionOrShop {
                 }
                 return;
             }
+            if (com.rzy.dealt_force_skills.character.philosopher.Philosopher.selected(player) && (!player.isCreative() || player.isShiftKeyDown())) {
+                com.rzy.dealt_force_skills.character.philosopher.Philosopher.open(player);
+                return;
+            }
             if (CharacterSelectionManager.hasCharacterReselection(player)) {
                 CharacterAvailability.syncToClient(player);
                 NetworkHandler.sendToPlayer(new S2C_OpenCharacterSelection(true), player);

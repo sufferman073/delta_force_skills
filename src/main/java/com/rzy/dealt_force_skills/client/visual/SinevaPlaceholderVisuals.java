@@ -28,7 +28,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderArmEvent;
@@ -55,6 +54,7 @@ public final class SinevaPlaceholderVisuals {
             new ResourceLocation(DealtForceSkillsMod.MODID, "sineva_grapple_gun");
     private static final ResourceLocation RIOT_SHIELD_MODEL =
             new ResourceLocation(DealtForceSkillsMod.MODID, "sineva_riot_shield");
+    private static final float FRONT_CLEARANCE = .105F;
     private static final String GRAPPLE_GUN_KEY = "sineva_grapple_gun";
     private static final int OUTER_R = 10;
     private static final int OUTER_G = 12;
@@ -102,7 +102,8 @@ public final class SinevaPlaceholderVisuals {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderHand(RenderHandEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
-        boolean shieldMode = shouldHideHeldHands(minecraft.player);
+        var frame = ClientSinevaVisualState.frame(minecraft.player, event.getPartialTick());
+        boolean shieldMode = shouldHideHeldHands(minecraft.player) || frame.equipping();
         if (!shieldMode && ClientToolHandMotion.ownsFirstPerson(event.getPartialTick())) return;
         boolean bladeWireMode = SinevaInputHandler.isBladeWireHeld();
         boolean grappleMode = ClientToolModelAnimationState.isActive(GRAPPLE_GUN_KEY)
@@ -150,20 +151,12 @@ public final class SinevaPlaceholderVisuals {
 
         // Render the shield first so the offhand grapple gun remains visible over its edge.
         if (shieldMode) {
-            float bash = ClientSinevaVisualState.bashProgress(event.getPartialTick());
-            float charge = ClientSinevaVisualState.chargeProgress(event.getPartialTick());
-            float thrust = Mth.sin(bash * Mth.PI) * 0.08f + charge * 0.05f;
-
-            poseStack.pushPose();
-            poseStack.translate(0.0d, 1.68d, -0.96d - thrust * 0.12f);
-            renderSinevaShield(poseStack, event.getMultiBufferSource(), event.getPackedLight(), true,
-                    ClientSinevaRenderState.isViewportBroken(minecraft.player));
-            poseStack.popPose();
+            SinevaFirstPersonShield.draw(event, frame, ClientSinevaRenderState.isViewportBroken(minecraft.player));
         }
 
         if (grappleMode) {
-            var frame = ClientToolModelAnimationState.frame(GRAPPLE_GUN_KEY, GRAPPLE_GUN_MODEL, null, 0.0F);
-            drawGrapple(event, frame.animation(), frame.seconds());
+            var grapple = ClientToolModelAnimationState.frame(GRAPPLE_GUN_KEY, GRAPPLE_GUN_MODEL, null, 0.0F);
+            drawGrapple(event, grapple.animation(), grapple.seconds());
         }
     }
 
@@ -216,6 +209,9 @@ public final class SinevaPlaceholderVisuals {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
         Player player = event.getEntity();
+        if (shouldRenderFor(player) && SHIELD_RENDERERS.add(event.getRenderer())) {
+            event.getRenderer().addLayer(new SinevaShieldLayer(event.getRenderer()));
+        }
         if (!shouldHideHeldHands(player) || SAVED_MAIN_HAND.containsKey(player.getUUID())) {
             return;
         }
@@ -363,25 +359,28 @@ public final class SinevaPlaceholderVisuals {
         double x = Mth.lerp(partialTick, player.xOld, player.getX()) - event.getCamera().getPosition().x;
         double y = Mth.lerp(partialTick, player.yOld, player.getY()) - event.getCamera().getPosition().y;
         double z = Mth.lerp(partialTick, player.zOld, player.getZ()) - event.getCamera().getPosition().z;
-        boolean frontShield = ClientSinevaRenderState.isShieldDeployed(player);
-        float bash = ClientSinevaVisualState.bashProgress(partialTick);
-        float charge = ClientSinevaVisualState.chargeProgress(partialTick);
-        float thrust = Mth.sin(bash * Mth.PI) * 0.18f + charge * 0.14f;
+        var frame = ClientSinevaVisualState.frame(player, partialTick);
+        boolean frontShield = ClientSinevaRenderState.isShieldDeployed(player) || frame.equipping();
         float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
 
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
         poseStack.translate(x, y, z);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - bodyYaw));
+        poseStack.pushPose();
+        poseStack.translate(0, player.getEyeHeight()-.12F, 0);
+        SinevaSuitChoreography.worldHelmet(poseStack, buffer, LevelRenderer.getLightColor(player.level(), player.blockPosition()), frame);
+        poseStack.popPose();
         if (frontShield) {
-            poseStack.translate(0.0d, 0.38d, -0.58d - thrust * 0.45f);
+            poseStack.translate(0.0d, 0.38d, -0.58d);
+            poseCarriedShield(poseStack, frame, false);
         } else {
             poseStack.translate(0.0d, 0.6625d, 0.40d);
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
             poseStack.mulPose(Axis.XP.rotationDegrees(10.0f));
         }
         renderSinevaShield(poseStack, buffer, LevelRenderer.getLightColor(player.level(), player.blockPosition()), false,
-                ClientSinevaRenderState.isViewportBroken(player), THIRD_PERSON_WORLD_VIEWPORT_Y);
+                ClientSinevaRenderState.isViewportBroken(player), THIRD_PERSON_WORLD_VIEWPORT_Y, false);
         poseStack.popPose();
     }
 
@@ -420,21 +419,14 @@ public final class SinevaPlaceholderVisuals {
     private static boolean shouldRenderFor(Player player) {
         return player != null
                 && !player.isInvisible()
-                && ClientSinevaRenderState.isBombSuitActive(player);
+                && (ClientSinevaRenderState.isBombSuitActive(player) || ClientSinevaVisualState.frame(player, 0).equipping());
     }
 
     private static boolean shouldHideHeldHands(Player player) {
-        return shouldRenderFor(player) && ClientSinevaRenderState.isShieldDeployed(player);
+        return shouldRenderFor(player) && (ClientSinevaRenderState.isShieldDeployed(player) || ClientSinevaVisualState.frame(player, 0).equipping());
     }
 
-    public static void registerLayers(EntityRenderersEvent.AddLayers event) {
-        for (String skin : event.getSkins()) {
-            PlayerRenderer renderer = event.getSkin(skin);
-            if (renderer != null) {
-                renderer.addLayer(new SinevaShieldLayer(renderer));
-            }
-        }
-    }
+    private static final Set<PlayerRenderer> SHIELD_RENDERERS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     public static final class SinevaShieldLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
         public SinevaShieldLayer(PlayerRenderer renderer) {
@@ -458,16 +450,13 @@ public final class SinevaPlaceholderVisuals {
                 return;
             }
 
-            boolean frontShield = ClientSinevaRenderState.isShieldDeployed(player);
-            float bash = ClientSinevaVisualState.bashProgress(partialTick);
-            float charge = ClientSinevaVisualState.chargeProgress(partialTick);
-            float thrust = Mth.sin(bash * Mth.PI) * 0.18f + charge * 0.14f;
+            var frame = ClientSinevaVisualState.frame(player, partialTick);
+            SinevaSuitChoreography.helmetOnPlayer(poseStack, buffer, packedLight, getParentModel(), frame);
+            boolean frontShield = ClientSinevaRenderState.isShieldDeployed(player) || frame.equipping();
 
             poseStack.pushPose();
             if (frontShield) {
-                getParentModel().body.translateAndRotate(poseStack);
-                poseStack.mulPose(Axis.YP.rotationDegrees(netHeadYaw));
-                poseStack.translate(0.0d, 0.94d, -0.54d - thrust * 0.45f);
+                playerShieldMount(poseStack, getParentModel(), netHeadYaw, frame);
             } else {
                 getParentModel().body.translateAndRotate(poseStack);
                 poseStack.translate(0.0d, 0.9875d, 0.32d);
@@ -484,7 +473,7 @@ public final class SinevaPlaceholderVisuals {
         poses.pushPose();
         if (front) {
             poses.mulPose(Axis.YP.rotationDegrees(headYaw));
-            poses.translate(0, 0.94D, -0.54D);
+            poses.translate(0, 0.94D, -0.54D-FRONT_CLEARANCE);
         } else {
             poses.translate(0, 0.9875D, 0.32D);
             poses.mulPose(Axis.YP.rotationDegrees(180));
@@ -494,13 +483,25 @@ public final class SinevaPlaceholderVisuals {
         poses.popPose();
     }
 
-    private static void renderSinevaShield(PoseStack poseStack, MultiBufferSource buffer, int packedLight, boolean firstPerson, boolean viewportBroken) {
-        float viewportY = firstPerson ? FIRST_PERSON_VIEWPORT_Y : THIRD_PERSON_WORLD_VIEWPORT_Y;
-        renderSinevaShield(poseStack, buffer, packedLight, firstPerson, viewportBroken, viewportY, false);
+    static void playerShieldMount(PoseStack poses, PlayerModel<?> model, float headYaw, ClientSinevaVisualState.Frame frame) {
+        model.body.translateAndRotate(poses);
+        poses.mulPose(Axis.YP.rotationDegrees(headYaw));
+        poses.translate(0,.94,-.54);
+        poseCarriedShield(poses,frame,true);
     }
 
-    private static void renderSinevaShield(PoseStack poseStack, MultiBufferSource buffer, int packedLight, boolean firstPerson, boolean viewportBroken, float viewportY) {
-        renderSinevaShield(poseStack, buffer, packedLight, firstPerson, viewportBroken, viewportY, false);
+    private static void poseCarriedShield(PoseStack poses, ClientSinevaVisualState.Frame frame, boolean invertedY) {
+        var travel = frame.travel();
+        float sign = invertedY ? -1 : 1;
+        float stow = frame.equipping() ? 1-frame.lift() : 0;
+        float sideArc = Mth.sin(stow*Mth.PI);
+        poses.translate(sign*(travel.right()+.64F*sideArc), sign*travel.up(), -travel.forward()-FRONT_CLEARANCE*(1-stow)+.86F*stow);
+        float pivot = sign*(invertedY ? .56F : .26F);
+        poses.translate(0,pivot,0);
+        poses.mulPose(Axis.YP.rotationDegrees(sign*(travel.yaw()+180*stow)));
+        poses.mulPose(Axis.ZP.rotationDegrees(travel.roll()-26*sideArc));
+        poses.mulPose(Axis.XP.rotationDegrees(sign*(travel.pitch()-10*stow)));
+        poses.translate(0,-pivot,0);
     }
 
     private static void renderSinevaShield(
@@ -513,7 +514,7 @@ public final class SinevaPlaceholderVisuals {
             boolean modelSpaceYDown
     ) {
         if (!firstPerson && renderSinevaShieldModel(
-                poseStack, buffer, packedLight, false, viewportBroken, modelSpaceYDown)) {
+                poseStack, buffer, packedLight, viewportBroken, modelSpaceYDown)) {
             return;
         }
         float outerWidth = firstPerson ? 3.20f : (float) SinevaShieldGeometry.SHIELD_WORLD_WIDTH;
@@ -566,31 +567,24 @@ public final class SinevaPlaceholderVisuals {
             PoseStack poseStack,
             MultiBufferSource buffer,
             int packedLight,
-            boolean firstPerson,
             boolean viewportBroken,
             boolean modelSpaceYDown
     ) {
         poseStack.pushPose();
-        if (firstPerson) {
-            poseStack.translate(0.0D, -0.46D, 0.0D);
-            poseStack.scale(1.90F, 1.04F, 1.0F);
-        } else if (modelSpaceYDown) {
+        if (modelSpaceYDown) {
             poseStack.translate(0.0D, 0.48D, 0.0D);
             poseStack.scale(1.0F, -1.0F, 1.0F);
         } else {
             poseStack.translate(0.0D, -0.78D, 0.0D);
         }
-        boolean rendered = BlockbenchAnimatedModelRenderer.render(
-                RIOT_SHIELD_MODEL,
-                ClientSinevaVisualState.shieldAnimation(),
-                ClientSinevaVisualState.shieldAnimationSeconds(Minecraft.getInstance().getFrameTime()),
-                poseStack,
-                buffer,
-                packedLight,
-                viewportBroken ? Set.of("viewport_glass") : Set.of()
-        );
+        boolean rendered = drawShieldAsset(poseStack, buffer, packedLight, viewportBroken);
         poseStack.popPose();
         return rendered;
+    }
+
+    static boolean drawShieldAsset(PoseStack poses, MultiBufferSource buffers, int light, boolean broken) {
+        return BlockbenchAnimatedModelRenderer.render(RIOT_SHIELD_MODEL, null, 0, poses, buffers, light,
+                broken ? Set.of("viewport_glass") : Set.of());
     }
 
     public static void startGrappleFire() {
@@ -709,14 +703,4 @@ public final class SinevaPlaceholderVisuals {
         consumer.vertex(matrix, left, bottom, z).color(r, g, b, a).endVertex();
     }
 
-    @Mod.EventBusSubscriber(modid = DealtForceSkillsMod.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class ModBus {
-        private ModBus() {
-        }
-
-        @SubscribeEvent
-        public static void addLayers(EntityRenderersEvent.AddLayers event) {
-            SinevaPlaceholderVisuals.registerLayers(event);
-        }
-    }
 }

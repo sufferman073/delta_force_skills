@@ -564,6 +564,16 @@ public final class SpecialOperationsBaseManager {
     }
 
     public static List<ItemStack> soldStacks(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            List<ItemStack> shared = DealtTeamManager.sharedBuybackStacks(serverPlayer).orElse(null);
+            if (shared != null) {
+                return shared;
+            }
+        }
+        return personalSoldStacks(player);
+    }
+
+    private static List<ItemStack> personalSoldStacks(Player player) {
         List<ItemStack> stacks = new ArrayList<>();
         Tag stored = root(player).get(SOLD_ITEMS);
         if (!(stored instanceof ListTag list)) {
@@ -589,21 +599,24 @@ public final class SpecialOperationsBaseManager {
     }
 
     public static void synchronizeTeamSoldStacks(ServerPlayer player) {
+        if (DealtTeamManager.sharedBuybackStacks(player).isEmpty()) {
+            return;
+        }
         List<ServerPlayer> members = new ArrayList<>();
         members.add(player);
         members.addAll(DealtTeamManager.onlineTeammates(player));
-        if (members.size() <= 1) {
-            return;
-        }
 
-        List<ItemStack> shared = new ArrayList<>();
+        List<ItemStack> legacyAndShared = new ArrayList<>(
+                DealtTeamManager.sharedBuybackStacks(player).orElse(List.of()));
         for (ServerPlayer member : members) {
-            for (ItemStack stack : soldStacks(member)) {
-                appendUniqueSoldStack(shared, stack);
+            for (ItemStack stack : personalSoldStacks(member)) {
+                appendUniqueSoldStack(legacyAndShared, stack);
             }
         }
+        DealtTeamManager.mergeSharedBuybackStacks(player, legacyAndShared);
+        List<ItemStack> shared = DealtTeamManager.sharedBuybackStacks(player).orElse(List.of());
         for (ServerPlayer member : members) {
-            List<ItemStack> owned = soldStacks(member);
+            List<ItemStack> owned = personalSoldStacks(member);
             boolean changed = false;
             for (ItemStack stack : shared) {
                 changed |= appendUniqueSoldStack(owned, stack);
@@ -773,9 +786,11 @@ public final class SpecialOperationsBaseManager {
         if (soldStack.isEmpty()) {
             return;
         }
-        List<ItemStack> sold = soldStacks(player);
-        if (appendUniqueSoldStack(sold, soldStack)) {
-            saveSoldStacks(player, sold);
+        if (!DealtTeamManager.mergeSharedBuybackStacks(player, List.of(soldStack))) {
+            List<ItemStack> sold = personalSoldStacks(player);
+            if (appendUniqueSoldStack(sold, soldStack)) {
+                saveSoldStacks(player, sold);
+            }
         }
         synchronizeTeamSoldStacks(player);
     }

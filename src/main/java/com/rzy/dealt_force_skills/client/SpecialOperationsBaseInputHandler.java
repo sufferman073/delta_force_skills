@@ -39,7 +39,7 @@ public final class SpecialOperationsBaseInputHandler {
             }
         } else if (wasDown) {
             if (!longTriggered && minecraft.screen == null) {
-                if (minecraft.player.getAbilities().instabuild) {
+                if (minecraft.player.getAbilities().instabuild && !(PhilosopherClient.selected() && minecraft.player.isShiftKeyDown())) {
                     DFGUI_MAIN.openToOperator();
                 } else {
                     NetworkHandler.sendToServer(new C2S_OpenSelectionOrShop());

@@ -561,6 +561,8 @@ public final class SinevaStateManager {
         tag.putBoolean(SHIELD_DEPLOYED, true);
         resetShieldDurability(player);
         resetViewport(player);
+        syncToClient(player);
+        syncRenderStateToClients(player);
         RangedSoundHelper.playFollowingPlayer(player, ModSounds.SINEVA_SHIELD_TOGGLE.get(),
                 SoundSource.PLAYERS, 0.9f, 1.0f, 32.0D);
         player.displayClientMessage(Component.translatable("message.dealt_force_skills.sineva.bomb_suit_ready"), true);

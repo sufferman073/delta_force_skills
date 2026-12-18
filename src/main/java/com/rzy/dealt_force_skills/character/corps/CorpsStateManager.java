@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.corps;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
@@ -73,19 +74,27 @@ public final class CorpsStateManager {
     private static final String PENDING_RECOVERY = "PendingRecovery";
     private static final String DECAY_UNTIL = "DecayUntil";
 
-    private static final int ACTIVE_DURATION_TICKS = 10 * 20;
+    private static volatile int ACTIVE_DURATION_TICKS = DealtForceConfig.bind("ACTIVE_DURATION_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.corps.corps_state_manager.active_duration_ticks", 10 * 20))));
     private static volatile int ACTIVE_COOLDOWN_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("ACTIVE_COOLDOWN_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.corps.corps_state_manager.active_cooldown_ticks", 200));
     private static volatile int CORE_COOLDOWN_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("CORE_COOLDOWN_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.corps.corps_state_manager.core_cooldown_ticks", 1800));
-    private static final int DUEL_DURATION_TICKS = 3 * 60 * 20 + 30 * 20;
-    private static final int DUEL_GRACE_TICKS = 15 * 20;
+    private static volatile int DUEL_DURATION_TICKS = DealtForceConfig.bind("DUEL_DURATION_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.corps.corps_state_manager.duel_duration_ticks", 3 * 60 * 20 + 30 * 20))));
+    private static volatile int DUEL_GRACE_TICKS = DealtForceConfig.bind("DUEL_GRACE_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.corps.corps_state_manager.duel_grace_ticks", 15 * 20))));
     private static final int DUEL_JOIN_WAIT_TICKS = 3 * 20;
     private static final int DUEL_EXIT_DELAY_TICKS = 3 * 20;
-    private static final int DECAY_DURATION_TICKS = 30 * 60 * 20;
-    private static final int LOYALTY_KILL_STACKS = 100;
+    private static volatile int DECAY_DURATION_TICKS = DealtForceConfig.bind("DECAY_DURATION_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.corps.corps_state_manager.decay_duration_ticks", 30 * 60 * 20))));
+    private static volatile int LOYALTY_KILL_STACKS = DealtForceConfig.bind("LOYALTY_KILL_STACKS",
+            () -> Math.max(1, Math.min(10000, DealtForceConfig.intValue("characters.corps.corps_state_manager.loyalty_kill_stacks", 100))));
     private static final int LOYALTY_KILL_ATTEMPTS_PER_TICK = 4;
-    private static final double PASSIVE_TRANSFER_RANGE = 15.0D;
-    private static final float PASSIVE_TRANSFER_RATIO = 0.80F;
-    private static final double DUEL_DAMAGE_REDUCTION = 0.95D;
+    private static volatile double PASSIVE_TRANSFER_RANGE = DealtForceConfig.bind("PASSIVE_TRANSFER_RANGE",
+            () -> Math.max(0D, Math.min(128D, DealtForceConfig.doubleValue("characters.corps.corps_state_manager.passive_transfer_range", 15.0D))));
+    private static volatile float PASSIVE_TRANSFER_RATIO = DealtForceConfig.bind("PASSIVE_TRANSFER_RATIO",
+            () -> Math.max(0F, Math.min(1F, DealtForceConfig.floatValue("characters.corps.corps_state_manager.passive_transfer_ratio", 0.80F))));
+    private static volatile double DUEL_DAMAGE_REDUCTION = DealtForceConfig.bind("DUEL_DAMAGE_REDUCTION",
+            () -> Math.max(0D, Math.min(1D, DealtForceConfig.doubleValue("characters.corps.corps_state_manager.duel_damage_reduction", 0.95D))));
     private static final double DUEL_TARGET_MARKER_RANGE = 160.0D;
     private static final int ARENA_SIZE = 99;
     private static final int ARENA_Y = 80;

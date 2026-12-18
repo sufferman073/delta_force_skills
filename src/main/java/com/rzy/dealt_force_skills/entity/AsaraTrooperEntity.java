@@ -93,7 +93,7 @@ public final class AsaraTrooperEntity extends SaeedGuardEntity {
         }
         Entity attacker = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
         Boolean raid = attacker == null ? null : com.rzy.dealt_force_skills.raid.ai.RaidAiAffinity.hostility(com.rzy.dealt_force_skills.raid.ai.RaidAiAffinity.identity(attacker), target);
-        if (raid != null) return !raid;
+        if (raid != null) return !raid && !com.rzy.dealt_force_skills.skill.SkillDamageHelper.isListedPlayerSelfHit(target, source);
         return sourceIsAsara(source) && isAsaraAlly(target)
                 || target instanceof AsaraTrooperEntity
                 && (isAsaraAlly(source.getEntity()) || isAsaraAlly(source.getDirectEntity()));

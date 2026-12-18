@@ -8,6 +8,7 @@ import com.rzy.dealt_force_skills.network.S2C_SpecialOperationsBaseSnapshot;
 import com.rzy.dealt_force_skills.registry.ModGameRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -425,6 +426,19 @@ public final class SpecialOperationsBaseScreen extends Screen {
             }
         }
         return super.mouseClicked(localX, localY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (minecraft != null && minecraft.options.keyInventory.matches(keyCode, scanCode)
+                && (embedded || keyCode == InputConstants.KEY_Y)) {
+            var focused = getFocused();
+            if (focused != null) {
+                focused.keyPressed(keyCode, scanCode, modifiers);
+            }
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.nikaidou;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
@@ -107,8 +108,10 @@ public final class NikaidouHiroWitchificationStateManager {
     private static volatile double REMNANT_REVEAL_INTERVAL_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("REMNANT_REVEAL_INTERVAL_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.doubleValue(
       "characters.nikaidou_hiro_witchification.remnant_reveal_interval_ticks", 100.0
    ));
-    private static final int REMNANT_RESISTANCE_DURATION_TICKS = 40;
-    private static final int REMNANT_RESISTANCE_AMPLIFIER = 9;
+    private static volatile int REMNANT_RESISTANCE_DURATION_TICKS = DealtForceConfig.bind("REMNANT_RESISTANCE_DURATION_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.nikaidou.witchification.remnant_resistance_duration_ticks", 40))));
+    private static volatile int REMNANT_RESISTANCE_AMPLIFIER = DealtForceConfig.bind("REMNANT_RESISTANCE_AMPLIFIER",
+            () -> Math.max(0, Math.min(255, DealtForceConfig.intValue("characters.nikaidou.witchification.remnant_resistance_amplifier", 9))));
 
     private static final String ROOT_TAG = DealtForceSkillsMod.MODID + ".nikaidou_hiro_witchification";
     private static final String TARGET_TAG = DealtForceSkillsMod.MODID + ".nikaidou_hiro_witchification_target";

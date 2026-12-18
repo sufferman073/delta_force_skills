@@ -77,30 +77,28 @@ public final class ConsumableHandVisuals {
             }
             return;
         }
-        if (!player.getItemInHand(hand).is(displayed.getItem())) return;
+        if (!using(player, hand) || !player.getUseItem().is(displayed.getItem())) return;
         ConsumableMotion action = motion(displayed);
         if (action == null) return;
-        boolean active = using(player, hand);
         float partial = event.getPartialTick();
+        float fraction = progress(player, partial);
         HumanoidArm holder = arm(player, hand);
         if (action == ConsumableMotion.BLISTER) {
-            if (firstPersonBlister(player, holder, event, active, active ? CLIP_SECONDS * progress(player, partial) : 0))
+            if (firstPersonBlister(player, holder, event, CLIP_SECONDS * fraction))
                 event.setCanceled(true);
-        } else if (active || action == ConsumableMotion.OE2) {
-            float fraction = active ? progress(player, partial) : 0;
-            float ticks = active ? player.getTicksUsingItem() + partial : 0;
-            boolean assist = active && player.getItemInHand(other(hand)).isEmpty();
+        } else {
+            float ticks = player.getTicksUsingItem() + partial;
+            boolean assist = player.getItemInHand(other(hand)).isEmpty();
             if (ConsumableUseRig.firstPerson(action, displayed, player, holder, fraction, ticks, assist,
                     event.getEquipProgress(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight()))
                 event.setCanceled(true);
         }
     }
 
-    private static boolean firstPersonBlister(LocalPlayer player, HumanoidArm holder, RenderHandEvent event,
-                                              boolean active, float seconds) {
-        boolean assist = active && player.getItemInHand(other(event.getHand())).isEmpty();
+    private static boolean firstPersonBlister(LocalPlayer player, HumanoidArm holder, RenderHandEvent event, float seconds) {
+        boolean assist = player.getItemInHand(other(event.getHand())).isEmpty();
         PoseStack pose = event.getPoseStack();
-        return blister(holder, active, seconds, event.getEquipProgress(), event.getSwingProgress(), assist, !player.isInvisible(), false,
+        return blister(holder, true, seconds, event.getEquipProgress(), event.getSwingProgress(), assist, !player.isInvisible(), false,
                 new Vector3f(-.025F, -.065F, -.255F), pose, event.getMultiBufferSource(), event.getPackedLight(),
                 (arm, frame, along) -> ConsumableContact.arm(player, arm, frame, along, pose, event.getMultiBufferSource(), event.getPackedLight()));
     }

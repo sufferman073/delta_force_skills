@@ -213,12 +213,36 @@ public final class SkillDispatcher {
             CommanderStateManager.initializeIfNeeded(player);
             CommanderStateManager.syncToClient(player);
         }
-        player.displayClientMessage(
-                Component.translatable("message.dealt_force_skills.character_selected",
-                        character.displayName()),
-                false
-        );
+        player.displayClientMessage(Component.translatable("message.dealt_force_skills.character_selected",
+                character.displayName()).append("\n").append(selectionHint(player, character.id())), false);
         DfsAchievements.onCharacterSelected(player, character.id());
+    }
+
+    private static Component selectionHint(ServerPlayer player, String characterId) {
+        Component key = Component.keybind("key.dealt_force_skills.character_select");
+        boolean creative = ModCharacters.COMMANDER_ID.equals(characterId)
+                ? player.isCreative() : player.getAbilities().instabuild;
+        String mode = creative ? ".creative" : "";
+        String hint = "message.dealt_force_skills.selection_hint.";
+        return switch (characterId) {
+            case ModCharacters.UNDEAD_ID -> Component.translatable(hint + "undead" + mode, key);
+            case ModCharacters.LEX_NINJIA_ID -> Component.translatable(hint + "both" + mode, key,
+                    Component.translatable("screen.dealt_force_skills.lex_ninjia_shop.title"),
+                    Component.translatable("screen.dealt_force_skills.lex_ninjia_preset.title"));
+            case ModCharacters.SAEED_ID -> Component.translatable(hint + "both" + mode, key,
+                    Component.translatable("screen.dealt_force_skills.saeed_recruit.title"),
+                    Component.translatable("screen.dealt_force_skills.saeed_monitor.title"));
+            case ModCharacters.COMMANDER_ID -> Component.translatable(hint + "both" + mode, key,
+                    Component.translatable("screen.dealt_force_skills.commander.support_title"),
+                    Component.translatable("screen.dealt_force_skills.commander.skill_title"));
+            case ModCharacters.GAMBLER_ID -> Component.translatable(hint + "hold" + mode, key,
+                    Component.translatable("screen.dealt_force_skills.gambler_powers.title"));
+            case ModCharacters.GHROTH_ID -> Component.translatable(hint + "tap" + mode, key,
+                    Component.translatable("screen.dealt_force_skills.ghroth_armory.title"));
+            case ModCharacters.PHILOSOPHER_ID -> Component.translatable(hint + "tap" + mode, key,
+                    Component.translatable("screen.dealt_force_skills.nippori.title"));
+            default -> Component.translatable(hint + "base", key);
+        };
     }
 
     public static void tickPlayer(ServerPlayer player) {

@@ -218,6 +218,14 @@ public class EeconomyManager {
 
     /** Balance and raid debit receipt commit together; retries never charge a player twice. */
     public synchronized boolean debitRaid(String playerName, java.util.UUID transactionId, long amount) {
+        return raidDebit(playerName, transactionId, amount, true);
+    }
+
+    public synchronized boolean canDebitRaid(String playerName, java.util.UUID transactionId, long amount) {
+        return raidDebit(playerName, transactionId, amount, false);
+    }
+
+    private boolean raidDebit(String playerName, java.util.UUID transactionId, long amount, boolean commit) {
         if (transactionId == null || amount < 0) return false;
         CurrencyType type = CurrencyType.HAVOC_COIN;
         Path directory = currencyDirs.get(type);
@@ -231,6 +239,7 @@ public class EeconomyManager {
             // Read the durable balance strictly; malformed asset data must never reset to defaults.
             long current = document.has("") ? Long.parseLong(document.get("").getAsString()) : getInitialQuantity(type);
             if (current < amount || current - amount < getMin(type)) return false;
+            if (!commit) return true;
             long next = current - amount;
             document.addProperty("", Long.toString(next));
             receipts.addProperty(key, Long.toString(amount));

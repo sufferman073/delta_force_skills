@@ -2,8 +2,14 @@ package com.rzy.dealt_force_skills.raid;
 
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.command.RaidCommands;
+import com.rzy.dealt_force_skills.raid.light.RaidConstantLightEngine;
+import com.rzy.dealt_force_skills.network.NetworkHandler;
+import com.rzy.dealt_force_skills.network.S2C_SkillFeedback;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.event.level.ChunkDataEvent;
 import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -20,6 +26,21 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = DealtForceSkillsMod.MODID)
 public final class RaidInstanceEvents {
     private RaidInstanceEvents() { }
+    private static final String SKY_OMITTED = "dfs_raid_sky_omitted";
+    @SubscribeEvent public static void saveLightMode(ChunkDataEvent.Save event) {
+        if (event.getLevel() instanceof ServerLevel level && level.getChunkSource().getLightEngine() instanceof RaidConstantLightEngine) {
+            event.getData().remove("isLightOn");
+            return;
+        }
+        if (event.getLevel() instanceof ServerLevel level && RaidMapPlacement.ambientOnlySky(level))
+            event.getData().putBoolean(SKY_OMITTED, true);
+    }
+    @SubscribeEvent public static void loadLightMode(ChunkDataEvent.Load event) {
+        if (!event.getData().getBoolean(SKY_OMITTED)) return;
+        if (event.getLevel() == null || event.getLevel() instanceof ServerLevel level
+                && level.dimension().equals(RaidInstances.DIMENSION) && level.dimensionType().hasSkyLight())
+            event.getChunk().setLightCorrect(false);
+    }
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) { RaidCommands.register(event.getDispatcher()); RaidPlayCommands.register(event.getDispatcher()); }
     @SubscribeEvent public static void started(ServerStartedEvent event) { RaidMatches.starting(event.getServer()); RaidInstances.starting(event.getServer()); }
     @SubscribeEvent public static void stopping(ServerStoppingEvent event) { RaidMatches.stopping(event.getServer()); RaidInstances.stopping(event.getServer()); }
@@ -27,14 +48,27 @@ public final class RaidInstanceEvents {
         if (event.phase == TickEvent.Phase.END) { RaidInstances.tick(event.getServer()); RaidMatches.tick(event.getServer());
             var level = event.getServer().getLevel(RaidInstances.DIMENSION); if (level != null) RaidDeathCrates.tick(level); }
     }
+    private static void syncLight(ServerPlayer player) {
+        if (!(player.serverLevel().getChunkSource().getLightEngine() instanceof RaidConstantLightEngine)) return;
+        CompoundTag mode = new CompoundTag();
+        mode.putString("Kind", "raid_constant_light");
+        mode.putString("Dimension", player.level().dimension().location().toString());
+        NetworkHandler.sendToPlayer(new S2C_SkillFeedback(mode), player);
+    }
+    @SubscribeEvent public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) syncLight(player);
+    }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) { RaidMatches.loggedIn(player); RaidInstances.loggedIn(player); }
+        if (event.getEntity() instanceof ServerPlayer player) { RaidMatches.loggedIn(player); RaidInstances.loggedIn(player); syncLight(player); }
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) { RaidMatches.loggedOut(player); RaidInstances.loggedOut(player); }
     }
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && RaidInstances.visiting(player)) RaidInstances.leave(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (RaidInstances.visiting(player)) RaidInstances.leave(player);
+            syncLight(player);
+        }
     }
     @SubscribeEvent public static void join(EntityJoinLevelEvent event) { RaidInstances.trackEntity(event.getEntity()); }
     @SubscribeEvent public static void travel(EntityTravelToDimensionEvent event) {

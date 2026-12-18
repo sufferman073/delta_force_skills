@@ -65,6 +65,30 @@ public final class CharacterBanCommands {
                                         context.getSource(),
                                         StringArgumentType.getString(context, "character"),
                                         BoolArgumentType.getBool(context, "disabled"))))));
+        event.getDispatcher().register(Commands.literal("dealtphilosopher")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("enable")
+                        .executes(context -> setPhilosopherEnabled(context.getSource(), true)))
+                .then(Commands.literal("disable")
+                        .executes(context -> setPhilosopherEnabled(context.getSource(), false))));
+    }
+
+    private static int setPhilosopherEnabled(CommandSourceStack source, boolean enabled) {
+        CharacterBanManager.setServerCharacterEnabled(source.getServer(), ModCharacters.PHILOSOPHER_ID, enabled);
+        int forcedReselections = 0;
+        for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
+            if (!enabled && CharacterSelectionManager.forceReselectionIfSelected(player, ModCharacters.PHILOSOPHER_ID,
+                    Component.translatable("message.dealt_force_skills.selection.force_reselect",
+                            Component.translatable("character.dealt_force_skills.philosopher.name")))) {
+                forcedReselections++;
+            }
+            CharacterAvailability.syncToClient(player);
+        }
+        int forcedCount = forcedReselections;
+        source.sendSuccess(() -> Component.translatable(enabled
+                ? "commands.dealt_force_skills.dealtphilosopher.enabled"
+                : "commands.dealt_force_skills.dealtphilosopher.disabled", forcedCount), true);
+        return 1;
     }
 
     private static int setBanForPlayers(

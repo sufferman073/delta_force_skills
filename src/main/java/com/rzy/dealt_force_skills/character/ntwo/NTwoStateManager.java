@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.ntwo;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
@@ -33,15 +34,24 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class NTwoStateManager {
-    public static final int TRACKING_GRENADE_COOLDOWN_TICKS = 35 * 20;
-    public static final int DEWAR_MAX_CHARGES = 2;
-    public static final int DEWAR_RECHARGE_TICKS = 60 * 20;
-    public static final int CORE_COOLDOWN_TICKS = 100 * 20;
-    public static final int CORE_ACTIVE_TICKS = 30 * 20;
-    public static final int CORE_MAX_AMMO = 6;
-    public static final int CORE_SHOT_INTERVAL_TICKS = 10;
-    public static final int FREEZE_TICKS = 5 * 20;
-    public static final int STRUGGLE_HOLD_TICKS = 30;
+    public static volatile int TRACKING_GRENADE_COOLDOWN_TICKS = DealtForceConfig.bind("TRACKING_GRENADE_COOLDOWN_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.tracking_grenade_cooldown_ticks", 35 * 20))));
+    public static volatile int DEWAR_MAX_CHARGES = DealtForceConfig.bind("DEWAR_MAX_CHARGES",
+            () -> Math.max(1, Math.min(10000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.dewar_max_charges", 2))));
+    public static volatile int DEWAR_RECHARGE_TICKS = DealtForceConfig.bind("DEWAR_RECHARGE_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.dewar_recharge_ticks", 60 * 20))));
+    public static volatile int CORE_COOLDOWN_TICKS = DealtForceConfig.bind("CORE_COOLDOWN_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.core_cooldown_ticks", 100 * 20))));
+    public static volatile int CORE_ACTIVE_TICKS = DealtForceConfig.bind("CORE_ACTIVE_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.core_active_ticks", 30 * 20))));
+    public static volatile int CORE_MAX_AMMO = DealtForceConfig.bind("CORE_MAX_AMMO",
+            () -> Math.max(1, Math.min(10000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.core_max_ammo", 6))));
+    public static volatile int CORE_SHOT_INTERVAL_TICKS = DealtForceConfig.bind("CORE_SHOT_INTERVAL_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.core_shot_interval_ticks", 10))));
+    public static volatile int FREEZE_TICKS = DealtForceConfig.bind("FREEZE_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.freeze_ticks", 5 * 20))));
+    public static volatile int STRUGGLE_HOLD_TICKS = DealtForceConfig.bind("STRUGGLE_HOLD_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.struggle_hold_ticks", 30))));
     public static final UUID COLD_MOVE_UUID = UUID.fromString("34ae8db5-c00e-4fa8-a974-4a726a738f65");
 
     private static final String ROOT_TAG = DealtForceSkillsMod.MODID + ".ntwo";
@@ -65,9 +75,12 @@ public final class NTwoStateManager {
     private static final String STRUGGLE_PROGRESS = "StruggleProgress";
     private static final String STRUGGLE_LATCHED = "StruggleLatched";
     private static final String EFFECT_BOOSTING = "EffectBoosting";
-    private static final int COLD_DECAY_DELAY_TICKS = 2 * 20;
-    private static final int COLD_DECAY_INTERVAL_TICKS = 20;
-    private static final int COLD_DECAY_AMOUNT = 5;
+    private static volatile int COLD_DECAY_DELAY_TICKS = DealtForceConfig.bind("COLD_DECAY_DELAY_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.cold_decay_delay_ticks", 2 * 20))));
+    private static volatile int COLD_DECAY_INTERVAL_TICKS = DealtForceConfig.bind("COLD_DECAY_INTERVAL_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.cold_decay_interval_ticks", 20))));
+    private static volatile int COLD_DECAY_AMOUNT = DealtForceConfig.bind("COLD_DECAY_AMOUNT",
+            () -> Math.max(1, Math.min(10000, DealtForceConfig.intValue("characters.ntwo.n_two_state_manager.cold_decay_amount", 5))));
 
     private NTwoStateManager() {
     }

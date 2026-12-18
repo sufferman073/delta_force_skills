@@ -20,7 +20,7 @@ import java.lang.reflect.Modifier;
 import java.util.function.Supplier;
 
 public class NetworkHandler {
-    private static final String PROTOCOL = "90";
+    private static final String PROTOCOL = "92";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(DealtForceSkillsMod.MODID, "main"),
@@ -979,6 +979,12 @@ public class NetworkHandler {
             CHANNEL.messageBuilder(C2S_HeldToolPrep.class, id++, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
                     .encoder(C2S_HeldToolPrep::encode).decoder(C2S_HeldToolPrep::decode)
                     .consumerMainThread(C2S_HeldToolPrep::handle).add();
+            CHANNEL.messageBuilder(C2S_PhilosopherInput.class, id++, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
+                    .encoder(C2S_PhilosopherInput::encode).decoder(C2S_PhilosopherInput::decode)
+                    .consumerMainThread(C2S_PhilosopherInput::handle).add();
+            CHANNEL.messageBuilder(S2C_PhilosopherState.class, id++, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+                    .encoder(S2C_PhilosopherState::encode).decoder(S2C_PhilosopherState::decode)
+                    .consumerMainThread(S2C_PhilosopherState::handle).add();
             if (id > 233) {
                 throw new IllegalStateException("Sequential network IDs overlap reserved IDs 233..255");
             }

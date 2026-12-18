@@ -1,5 +1,7 @@
 package com.rzy.dealt_force_skills.character.sineva;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
+import com.rzy.dealt_force_skills.skill.SinevaShieldMotion;
 import com.rzy.dealt_force_skills.skill.ToolHandCue;
 import com.rzy.dealt_force_skills.skill.ToolHandRelease;
 
@@ -44,6 +46,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SinevaSkills {
+    public static volatile double STRIKE_VERTICAL_REACH = DealtForceConfig.bind("STRIKE_VERTICAL_REACH",
+            () -> Math.max(0D, Math.min(16D, DealtForceConfig.doubleValue("characters.sineva.shield_bash.strike_vertical_reach", 1.0D))));
+    public static volatile double STRIKE_HORIZONTAL_REACH = DealtForceConfig.bind("STRIKE_HORIZONTAL_REACH",
+            () -> Math.max(0D, Math.min(16D, DealtForceConfig.doubleValue("characters.sineva.shield_bash.strike_horizontal_reach", 2.0D))));
+    public static volatile double CHARGE_SPEED = DealtForceConfig.bind("CHARGE_SPEED",
+            () -> Math.max(0D, Math.min(8D, DealtForceConfig.doubleValue("characters.sineva.shield_charge.charge_speed", 1.65D))));
+    public static volatile int CHARGE_DURATION_TICKS = DealtForceConfig.bind("CHARGE_DURATION_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.sineva.shield_charge.charge_duration_ticks", 14))));
     private static volatile double FRONT_DOT = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("FRONT_DOT", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.doubleValue("characters.sineva.sineva_skills.front_dot", Math.cos(Math.toRadians(60.0))));
     private static volatile int BASH_COOLDOWN_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("BASH_COOLDOWN_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.sineva.sineva_skills.bash_cooldown_ticks", 10));
     private static volatile int CHARGE_COOLDOWN_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("CHARGE_COOLDOWN_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.sineva.sineva_skills.charge_cooldown_ticks", 10));
@@ -142,12 +152,13 @@ public final class SinevaSkills {
                 com.rzy.dealt_force_skills.stamina.StaminaSettings.bashCost()))
                 != StaminaManager.ConsumeResult.SUCCESS) return false;
         SinevaStateManager.setBashCooldown(player, BASH_COOLDOWN_TICKS);
+        SinevaShieldMotion.BASH.send(player, Math.max(1, Math.min(5, BASH_COOLDOWN_TICKS)));
 
         RangedSoundHelper.playFollowingPlayer(player, ModSounds.SINEVA_SHIELD_BASH.get(),
                 SoundSource.PLAYERS, 1.0f, 1.0f, 32.0D);
 
         Vec3 forward = player.getLookAngle().normalize();
-        AABB box = player.getBoundingBox().inflate(2.0, 1.0, 2.0);
+        AABB box = player.getBoundingBox().inflate(STRIKE_HORIZONTAL_REACH, STRIKE_VERTICAL_REACH, STRIKE_HORIZONTAL_REACH);
         reflectProjectiles(player, box, forward, FRONT_DOT, null, 0.0D);
         boolean controlVoicePlayed = false;
         int controlledTargets = 0;
@@ -193,7 +204,9 @@ public final class SinevaSkills {
                 com.rzy.dealt_force_skills.stamina.StaminaSettings.chargeCost()))
                 != StaminaManager.ConsumeResult.SUCCESS) return false;
         SinevaStateManager.setChargeCooldown(player, CHARGE_COOLDOWN_TICKS);
-        CHARGING_PLAYERS.put(player.getUUID(), new ChargeData(horizontal.normalize(), 14));
+        int duration = CHARGE_DURATION_TICKS;
+        CHARGING_PLAYERS.put(player.getUUID(), new ChargeData(horizontal.normalize(), duration));
+        SinevaShieldMotion.CHARGE.send(player, duration);
         if (!player.onGround()) com.rzy.dealt_force_skills.department.DepartmentTasks.signal(player,"sineva.shield.air_dash");
         RangedSoundHelper.playFollowingPlayer(player, ModSounds.SINEVA_SHIELD_BASH_CHARGE.get(),
                 SoundSource.PLAYERS, 1.0f, 0.8f, 32.0D);
@@ -216,15 +229,16 @@ public final class SinevaSkills {
 
             ChargeData data = entry.getValue();
             if (!canUseShieldAction(player) || data.ticksRemaining-- <= 0 || player.horizontalCollision) {
+                SinevaShieldMotion.CHARGE.send(player, 0);
                 iterator.remove();
                 continue;
             }
 
-            Vec3 motion = data.direction.scale(1.65);
+            Vec3 motion = data.direction.scale(CHARGE_SPEED);
             player.setDeltaMovement(motion.x, player.getDeltaMovement().y, motion.z);
             player.hurtMarked = true;
 
-            AABB box = player.getBoundingBox().inflate(2.0, 1.0, 2.0);
+            AABB box = player.getBoundingBox().inflate(STRIKE_HORIZONTAL_REACH, STRIKE_VERTICAL_REACH, STRIKE_HORIZONTAL_REACH);
             reflectProjectiles(player, box, data.direction, 0.0D, data.reflectedProjectiles, PROJECTILE_CHARGE_SPEED_BONUS);
             for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, box,
                     entity -> canShieldBashTarget(player, entity) && !data.hitEntities.contains(entity))) {
@@ -348,7 +362,7 @@ public final class SinevaSkills {
     }
 
     public static void clearForPlayer(ServerPlayer player) {
-        CHARGING_PLAYERS.remove(player.getUUID());
+        if (CHARGING_PLAYERS.remove(player.getUUID()) != null) SinevaShieldMotion.CHARGE.send(player, 0);
         GRAPPLE_CHARGE_SOUNDS.remove(player.getUUID());
     }
 
@@ -502,6 +516,7 @@ public final class SinevaSkills {
                 }
                 boolean deployed = !SinevaStateManager.isShieldDeployed(player);
                 SinevaStateManager.setShieldDeployed(player, deployed);
+                if (deployed) SinevaShieldMotion.READY.send(player, 9);
                 RangedSoundHelper.playFollowingPlayer(player, ModSounds.SINEVA_SHIELD_TOGGLE.get(),
                         SoundSource.PLAYERS, 0.85f, deployed ? 1.08f : 0.82f, 32.0D);
                 player.displayClientMessage(Component.translatable(deployed
@@ -522,6 +537,7 @@ public final class SinevaSkills {
         }
 
         SinevaStateManager.startBombSuitEquip(player);
+        SinevaShieldMotion.EQUIP.send(player, SinevaStateManager.bombSuitEquipRemainingTicks(player));
         RangedSoundHelper.playFollowingPlayer(player, ModSounds.SINEVA_RIOT_SUIT_PREPARE.get(),
                 SoundSource.PLAYERS, 0.9f, 0.95f, 32.0D);
         RangedSoundHelper.playFollowingPlayer(player, ModSounds.SINEVA_RIOT_SUIT_VOICE.get(),

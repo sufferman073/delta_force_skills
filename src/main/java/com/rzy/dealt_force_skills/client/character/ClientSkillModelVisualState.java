@@ -17,6 +17,11 @@ public final class ClientSkillModelVisualState {
     }
 
     public static void sync(int entityId, int visualId, int durationTicks) {
+        var shield = com.rzy.dealt_force_skills.skill.SinevaShieldMotion.byId(visualId);
+        if (shield != null) {
+            com.rzy.dealt_force_skills.client.visual.ClientSinevaVisualState.receive(entityId, shield, durationTicks);
+            return;
+        }
         if (com.rzy.dealt_force_skills.skill.BareSkillPulse.isBareId(visualId)) {
             com.rzy.dealt_force_skills.client.visual.BareSkillHandVisuals.receive(entityId, visualId, durationTicks);
             return;

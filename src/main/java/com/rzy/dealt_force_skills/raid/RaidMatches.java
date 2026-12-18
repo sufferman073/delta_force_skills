@@ -47,15 +47,31 @@ public final class RaidMatches {
     private RaidMatches() { }
     public static final RaidLobbies.Sink LOBBIES = new RaidLobbies.Sink() {
         @Override public boolean available(ServerPlayer player) { return RaidMatches.available(player); }
+        @Override public String unavailableReason(ServerPlayer player) { return RaidMatches.unavailableReason(player); }
         @Override public void prepare(MinecraftServer server, UUID lobby, String map, RaidSpawnRules.Plan plan) {
             RaidMatches.prepare(server, map, plan);
         }
     };
+    public static String unavailableReason(ServerPlayer player) {
+        if (state(player.server).stopping) return "服务器正在关闭，暂时不能进入绝密局。";
+        if (belongs(player)) return "你已处于绝密局队伍或比赛中，请先完成当前对局或资产恢复。";
+        if (RaidInstances.visiting(player)) return "你正在地图预览中，请先离开预览区域再进入绝密局。";
+        if (player.level().dimension().equals(RaidInstances.DIMENSION)) return "你已在绝密地图维度中，请先离开当前地图。";
+        if (!player.isAlive()) return "当前角色状态不适合进图，请先恢复生命状态。";
+        if (player.isSpectator()) return "旁观模式下不能进入绝密局，请先切换为正常游戏模式。";
+        if (DealtTeamManager.isActiveMatchMember(player.getUUID(), player.server)) return "你所在的长期队伍正在参加其他比赛，暂时不能重复进图。";
+        if (assetsBlocked(player)) return "资产结算或恢复尚未完成，请先完成资产恢复后再进图。";
+        if (!CharacterSelectionManager.hasSelectedCharacter(player)) return "请先选择干员，再进入绝密局。";
+        return null;
+    }
     public static boolean available(ServerPlayer player) {
-        return !state(player.server).stopping && !belongs(player) && !RaidInstances.visiting(player)
-                && !player.level().dimension().equals(RaidInstances.DIMENSION) && player.isAlive() && !player.isSpectator()
-                && !DealtTeamManager.isActiveMatchMember(player.getUUID(), player.server)
-                && !assetsBlocked(player) && CharacterSelectionManager.hasSelectedCharacter(player);
+        return unavailableReason(player) == null;
+    }
+    public static boolean authorizedEntryTransfer(ServerPlayer player) {
+        Match match = match(player);
+        Participant participant = match == null ? null : match.players.get(player.getUUID());
+        return match != null && match.phase == Phase.PREPARING && participant != null
+                && participant.status == Status.ENTERING && participant.hasAssets();
     }
     /** Includes queued/entering participants and terminal observers until they are physically returned. */
     public static boolean belongs(Entity entity) {
@@ -482,13 +498,6 @@ public final class RaidMatches {
         Match match = match(player); return match != null && participating(player)
                 && runtime(player.server, match).world.interact(player, position, player.server.overworld().getGameTime(), runtime(player.server, match));
     }
-    public static boolean conditional(ServerPlayer player, String marker) {
-        Match match = match(player); return match != null && participating(player)
-                && runtime(player.server, match).world.confirmConditional(player, marker, runtime(player.server, match));
-    }
-    public static List<String> conditionalIds(ServerPlayer player) {
-        Match match = match(player); return match == null ? List.of() : runtime(player.server, match).world.conditionalMarkerIds();
-    }
     public static void spectate(ServerPlayer player) {
         Match match = match(player); require(match != null, "当前没有可观战的本局队友");
         Participant p = match.players.get(player.getUUID()); require(p.status == Status.DEAD && p.observing, "当前没有观战资格");
@@ -565,7 +574,7 @@ public final class RaidMatches {
             Participant p = match.players.get(actor); if (p != null && p.eligible()) terminal(server, match, p, Status.EXTRACTED, false);
         }
         @Override public boolean pay(ServerPlayer player, long amount, UUID transaction) { return EeconomyManager.getInstance().debitRaid(player.getGameProfile().getName(), transaction, amount); }
-        @Override public boolean canPay(ServerPlayer player, long amount) { return EeconomyManager.getInstance().getBalance(player.getGameProfile().getName(), mccfk.DeltaForce.java.Eeconomy.CurrencyType.HAVOC_COIN) >= amount; }
+        @Override public boolean canPay(ServerPlayer player, long amount, UUID transaction) { return EeconomyManager.getInstance().canDebitRaid(player.getGameProfile().getName(), transaction, amount); }
         @Override public double loadRatio(Entity actor) { return RaidLoadRules.ratio(actor); }
         @Override public void onExtractionOpened(Vec3 position, long endsAtTick) { ai.rally(position, endsAtTick); }
         @Override public void broadcast(Component text) { RaidMatches.broadcast(server, match, text); }

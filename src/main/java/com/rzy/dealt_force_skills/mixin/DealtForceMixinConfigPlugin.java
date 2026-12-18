@@ -15,12 +15,16 @@ public final class DealtForceMixinConfigPlugin implements IMixinConfigPlugin {
     private static final String PMMO_MIXIN =
             "com.rzy.dealt_force_skills.mixin.pmmo.CoreObjectModifierMapMixin";
 
+    private boolean raidLight;
     private boolean pmmoLoaded;
     private boolean maidLoaded;
 
     @Override
     public void onLoad(String mixinPackage) {
         LoadingModList loadingMods = FMLLoader.getLoadingModList();
+        raidLight = Boolean.parseBoolean(System.getProperty("dfs.raid.constantLight", "true")) && loadingMods != null
+                && java.util.stream.Stream.of("moonrise", "phosphor")
+                    .noneMatch(id -> loadingMods.getModFileById(id) != null);
         maidLoaded = loadingMods != null && loadingMods.getModFileById("touhou_little_maid") != null;
         pmmoLoaded = loadingMods != null && loadingMods.getModFileById(PMMO_MOD_ID) != null;
     }
@@ -32,6 +36,7 @@ public final class DealtForceMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".RaidLightFactoryMixin") || mixinClassName.endsWith(".RaidLightStorageMixin")) return raidLight;
         if (mixinClassName.contains(".TouhouMaid")) return maidLoaded;
         if (!PMMO_MIXIN.equals(mixinClassName)) {
             return true;

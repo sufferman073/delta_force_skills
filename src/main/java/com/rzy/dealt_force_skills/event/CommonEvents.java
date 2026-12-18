@@ -3664,7 +3664,7 @@ public class CommonEvents {
             return false;
         }
         LivingEntity entity = taczEventEntity(event);
-        if (!(entity instanceof ServerPlayer player) || !LexNinjiaStateManager.isLexNinjia(player)) {
+        if (!(entity instanceof ServerPlayer player) || !(LexNinjiaStateManager.isLexNinjia(player) || com.rzy.dealt_force_skills.character.philosopher.Philosopher.selected(player))) {
             return false;
         }
         event.setCanceled(true);
@@ -3672,7 +3672,8 @@ public class CommonEvents {
             cancelOptionalTaczReload(player);
         }
         player.displayClientMessage(Component.translatable(
-                "message.dealt_force_skills.lex_ninjia.tacz_forbidden"), true);
+                com.rzy.dealt_force_skills.character.philosopher.Philosopher.selected(player)
+                    ? "message.dealt_force_skills.philosopher.tacz_forbidden" : "message.dealt_force_skills.lex_ninjia.tacz_forbidden"), true);
         return true;
     }
 

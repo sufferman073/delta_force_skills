@@ -113,6 +113,9 @@ secrets.*
 *password*
 *secret*
 
+!/src/main/resources/data/dealt_force_skills/dimension/secret_raid.json
+!/src/main/resources/data/dealt_force_skills/dimension_type/secret_raid.json
+
 # Source-tree hardening. `src/main/**` is public, so block accidental
 # generated files, editor backups, OS metadata, and archives inside it.
 /src/**/.DS_Store

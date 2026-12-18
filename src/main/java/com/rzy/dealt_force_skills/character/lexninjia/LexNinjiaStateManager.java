@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.lexninjia;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
 import com.rzy.dealt_force_skills.department.DepartmentTasks;
 import com.rzy.dealt_force_skills.department.DepartmentLex;
@@ -145,11 +146,16 @@ public final class LexNinjiaStateManager {
             "return_hand", "heal_max_health_fraction_per_second", 0.04F, "return_hand_heal_fraction");
     private static final int SHIELD_GUARD_DURATION_TICKS = artIntValue("shield_guard", "duration_ticks", 30 * 20);
     private static final String HAND_GUARD_SHIELD_TAG = "dealt_force_skills.lex_ninjia.hand_guard_shield";
-    private static final float SPIN_ION_CHARGE_FRACTION_PER_SECOND = 0.05F;
-    private static final float SPIN_ION_BASE_RANGE = 4.0F;
-    private static final float SPIN_ION_RANGE_PER_LEICRA = 0.05F;
-    private static final float SPIN_ION_BASE_WIDTH = 2.0F;
-    private static final float SPIN_ION_WIDTH_PER_LEICRA = 0.01F;
+    private static volatile float SPIN_ION_CHARGE_FRACTION_PER_SECOND = DealtForceConfig.bind("SPIN_ION_CHARGE_FRACTION_PER_SECOND",
+            () -> Math.max(0F, Math.min(1F, DealtForceConfig.floatValue("characters.lexninjia.spin_ion.spin_ion_charge_fraction_per_second", 0.05F))));
+    private static volatile float SPIN_ION_BASE_RANGE = DealtForceConfig.bind("SPIN_ION_BASE_RANGE",
+            () -> Math.max(0F, Math.min(127F, DealtForceConfig.floatValue("characters.lexninjia.spin_ion.spin_ion_base_range", 4.0F))));
+    private static volatile float SPIN_ION_RANGE_PER_LEICRA = DealtForceConfig.bind("SPIN_ION_RANGE_PER_LEICRA",
+            () -> Math.max(0.001F, DealtForceConfig.floatValue("characters.lexninjia.spin_ion.spin_ion_range_per_leicra", 0.05F)));
+    private static volatile float SPIN_ION_BASE_WIDTH = DealtForceConfig.bind("SPIN_ION_BASE_WIDTH",
+            () -> Math.max(0F, DealtForceConfig.floatValue("characters.lexninjia.spin_ion.spin_ion_base_width", 2.0F)));
+    private static volatile float SPIN_ION_WIDTH_PER_LEICRA = DealtForceConfig.bind("SPIN_ION_WIDTH_PER_LEICRA",
+            () -> Math.max(0F, DealtForceConfig.floatValue("characters.lexninjia.spin_ion.spin_ion_width_per_leicra", 0.01F)));
     private static final double MAX_FRONT_AREA_QUERY_RANGE = 128.0D;
     private static final int SPIN_ION_FEEDBACK_INTERVAL_TICKS = 10;
     private static final int SAND_WALL_DURATION_TICKS = artIntValue("sand_wall", "duration_ticks", 30 * 20);

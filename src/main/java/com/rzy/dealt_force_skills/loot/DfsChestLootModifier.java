@@ -11,6 +11,7 @@ import com.rzy.dealt_force_skills.registry.ModGameRules;
 import com.rzy.dealt_force_skills.registry.ModLootModifiers;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.resources.ResourceLocation;
+import com.rzy.dealt_force_skills.character.philosopher.Philosopher;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -85,6 +86,14 @@ public class DfsChestLootModifier extends LootModifier {
             generatedLoot.add(new ItemStack(ModItems.BLUEPRINT.get()));
         }
 
+        if (entity instanceof ServerPlayer player) {
+            int multiplier = Philosopher.lootMultiplier(player);
+            if (multiplier > 1) {
+                for (ItemStack stack : new ArrayList<>(generatedLoot)) {
+                    Philosopher.multiplyLoot(stack, multiplier, generatedLoot::add);
+                }
+            }
+        }
         return generatedLoot;
     }
 

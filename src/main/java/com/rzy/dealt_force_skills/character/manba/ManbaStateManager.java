@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.manba;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
@@ -78,6 +79,8 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class ManbaStateManager {
+    private static volatile double DASH_SPEED = DealtForceConfig.bind("DASH_SPEED",
+            () -> Math.max(0D, Math.min(8D, DealtForceConfig.doubleValue("characters.manba.brave_dash.dash_speed", 1.45D))));
     public static volatile int ELBOW_MAX_CHARGES = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("ELBOW_MAX_CHARGES", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.manba.manba_state_manager.elbow_max_charges", 6));
     public static volatile int ELBOW_RECHARGE_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("ELBOW_RECHARGE_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.manba.manba_state_manager.elbow_recharge_ticks", 120));
     public static final int CORE_COOLDOWN_TICKS = Math.max(90 * 20,
@@ -1426,7 +1429,7 @@ public final class ManbaStateManager {
             return;
         }
         direction = direction.normalize();
-        player.setDeltaMovement(direction.scale(1.45D).add(0.0D, Math.max(0.08D, player.getDeltaMovement().y), 0.0D));
+        player.setDeltaMovement(direction.scale(DASH_SPEED).add(0.0D, Math.max(0.08D, player.getDeltaMovement().y), 0.0D));
         player.hurtMarked = true;
 
         AABB box = player.getBoundingBox().expandTowards(direction.scale(BRAVE_DASH_RANGE)).inflate(1.0D, 0.8D, 1.0D);

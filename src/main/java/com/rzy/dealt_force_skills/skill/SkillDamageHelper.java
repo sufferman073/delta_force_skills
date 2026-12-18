@@ -26,6 +26,8 @@ public final class SkillDamageHelper {
             ThreadLocal.withInitial(() -> false);
     private static volatile float BONUS_PER_EXPERIENCE_LEVEL = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("BONUS_PER_EXPERIENCE_LEVEL", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.floatValue("experience_growth.general.skill_damage_per_level", 0.005F));
     private static volatile float NON_PLAYER_TARGET_MULTIPLIER = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("NON_PLAYER_TARGET_MULTIPLIER", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.floatValue("general.skilldamagehelper.non_player_target_multiplier", 5.0F));
+    public static final ResourceKey<DamageType> PHILOSOPHER_STRIKE = key("philosopher_strike");
+    public static final ResourceKey<DamageType> PHILOSOPHER_THROW = key("philosopher_throw");
     public static final ResourceKey<DamageType> TRUE_SKILL_DAMAGE = key("true_skill");
     public static final ResourceKey<DamageType> SINEVA_BLADE_WIRE = key("sineva_blade_wire");
     public static final ResourceKey<DamageType> SINEVA_GRAPPLE = key("sineva_grapple");
@@ -145,6 +147,22 @@ public final class SkillDamageHelper {
             scaled *= NON_PLAYER_TARGET_MULTIPLIER;
         }
         return scaled;
+    }
+
+    public static boolean isListedPlayerSelfHit(Entity target, DamageSource source) {
+        if (!(target instanceof Player player)) return false;
+        Entity direct = source.getDirectEntity();
+        if (source.is(ULURU_FIRE_FIELD) && direct instanceof com.rzy.dealt_force_skills.entity.UluruFireFieldEntity field)
+            return field.operativeAllegiance().isCaster(player) && TargetingUtil.isSelfOrHostilePlayerFor(player, player);
+        if (source.getEntity() != player || !TargetingUtil.isSelfOrHostilePlayerFor(player, player)) return false;
+        return source.is(D_WOLF_HAND_CANNON) || source.is(VYRON_MAGNETIC_BOMB) || source.is(NOX_FLASH)
+                || source.is(NOX_ROTOR) || source.is(ULURU_INCENDIARY) || source.is(ULURU_MISSILE)
+                || source.is(SHEPHERD_FRAG_GRENADE) || source.is(LUNA_SHOCK_ARROW) || source.is(RAPTOR_PULSE)
+                || source.is(DEPARTMENT_TRAP) || source.is(DEPARTMENT_TRAP_MANUAL)
+                || source instanceof com.rzy.dealt_force_skills.character.wildfire.WildfireDamageSource wildfire && !wildfire.core()
+                || source.is(TRUE_SKILL_DAMAGE) && (direct instanceof com.rzy.dealt_force_skills.entity.NTwoIceFieldEntity
+                || direct instanceof com.rzy.dealt_force_skills.entity.NTwoCondensedGrenadeEntity
+                || direct instanceof com.rzy.dealt_force_skills.entity.MorseFlashGrenadeEntity);
     }
 
     private static boolean shouldSkipTeammateDamage(LivingEntity target, DamageSource source, LivingEntity sourceEntity) {

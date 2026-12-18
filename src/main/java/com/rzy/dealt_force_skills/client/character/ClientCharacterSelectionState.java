@@ -17,7 +17,7 @@ import com.rzy.dealt_force_skills.client.ClientTeamSpectatorState;
 import com.rzy.dealt_force_skills.client.UluruMissileController;
 import com.rzy.dealt_force_skills.client.UluruGhostEntityManager;
 import com.rzy.dealt_force_skills.client.visual.ClientSinevaKnockdownState;
-import com.rzy.dealt_force_skills.client.visual.ClientToolModelAnimationState;
+import com.rzy.dealt_force_skills.client.visual.ClientToolHandMotion;
 import com.rzy.dealt_force_skills.client.visual.ClientToolReleaseAction;
 import com.rzy.dealt_force_skills.client.visual.DWolfSlideVisuals;
 import com.rzy.dealt_force_skills.client.visual.HackclawPathLineRenderer;
@@ -126,7 +126,7 @@ public final class ClientCharacterSelectionState {
         ClientSkillModelVisualState.reset();
         ClientSinevaKnockdownState.reset();
         ManbaFlashlightBeamRenderer.reset();
-        ClientToolModelAnimationState.resetAll();
+        ClientToolHandMotion.clearLocal();
         ClientToolReleaseAction.reset();
         HackclawPathLineRenderer.clear();
         UluruGhostEntityManager.clear();
@@ -144,7 +144,11 @@ public final class ClientCharacterSelectionState {
     public static void syncSelectedCharacter(String characterId, boolean normalPlayer) {
         freeReselection = false;
         receivedServerState = true;
-        selectedCharacterId = characterId == null || characterId.isBlank() ? null : characterId;
+        String nextCharacter = characterId == null || characterId.isBlank() ? null : characterId;
+        if (!java.util.Objects.equals(selectedCharacterId, nextCharacter)) {
+            ClientToolHandMotion.clearLocal();
+        }
+        selectedCharacterId = nextCharacter;
         ClientCharacterSelectionState.normalPlayer = normalPlayer && selectedCharacterId == null;
         ClientCharacterSkinState.syncLocalSelectedCharacter(selectedCharacterId);
         // Commander owns the inherited character state packets as well. Keep those
@@ -297,6 +301,10 @@ public final class ClientCharacterSelectionState {
     private static List<CharacterBranch> fallbackCatalog() {
         return CharacterRole.DISPLAY_ORDER.stream()
                 .map(CharacterBranchPackManager::fallbackBranch)
+                .map(branch -> new CharacterBranch(branch.id(), branch.name(), branch.nameTranslationKey(),
+                        branch.characters().stream()
+                                .filter(character -> !ModCharacters.PHILOSOPHER_ID.equals(character.id()))
+                                .toList()))
                 .toList();
     }
 
@@ -395,6 +403,11 @@ public final class ClientCharacterSelectionState {
             return;
         }
         com.rzy.dealt_force_skills.client.ClientTacticalInput.sync(Minecraft.getInstance());
+        sendSkillRequest(slot, alternate);
+    }
+
+    public static void sendSkillRequest(SkillSlot slot, boolean alternate) {
+        ClientToolHandMotion.noteSkillUse(slot, alternate);
         NetworkHandler.sendToServer(new C2S_UseCharacterSkill(slot, alternate));
     }
 

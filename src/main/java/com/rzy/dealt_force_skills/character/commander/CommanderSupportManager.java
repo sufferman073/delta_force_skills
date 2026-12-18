@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.commander;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.config.DealtItemsHavocConfig;
 import com.rzy.dealt_force_skills.compat.SuperbWarfareCompat;
@@ -54,10 +55,13 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class CommanderSupportManager {
-    private static final int MISSILE_WARNING_TICKS = 12 * 20;
-    private static final long RADIATION_DURATION_TICKS = 10L * 60L * 20L;
+    private static volatile int MISSILE_WARNING_TICKS = DealtForceConfig.bind("MISSILE_WARNING_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.commander.commander_support_manager.missile_warning_ticks", 12 * 20))));
+    private static volatile long RADIATION_DURATION_TICKS = DealtForceConfig.bind("RADIATION_DURATION_TICKS",
+            () -> Math.max(0L, Math.min(72000000L, DealtForceConfig.longValue("characters.commander.commander_support_manager.radiation_duration_ticks", 10L * 60L * 20L))));
     private static final int COMMANDER_SMOKE_RING_CLOUDS = 8;
-    private static final double COMMANDER_SMOKE_RING_RADIUS = 8.0D;
+    private static volatile double COMMANDER_SMOKE_RING_RADIUS = DealtForceConfig.bind("COMMANDER_SMOKE_RING_RADIUS",
+            () -> Math.max(0D, Math.min(128D, DealtForceConfig.doubleValue("characters.commander.commander_support_manager.commander_smoke_ring_radius", 8.0D))));
     private static final String MARK_UNTIL = DealtForceSkillsMod.MODID + ".commander_mark_until";
     private static final String MARK_STACKS = DealtForceSkillsMod.MODID + ".commander_mark_stacks";
     private static final String MARK_OWNER = DealtForceSkillsMod.MODID + ".commander_mark_owner";

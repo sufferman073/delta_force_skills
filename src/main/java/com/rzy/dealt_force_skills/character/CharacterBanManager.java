@@ -18,6 +18,7 @@ public final class CharacterBanManager {
     private static final String DATA_NAME = DealtForceSkillsMod.MODID + "_character_bans";
     private static final String SERVER_BANS_TAG = "ServerBans";
     private static final String SERVER_ALLOWS_TAG = "ServerAllows";
+    private static final String SERVER_ENABLED_TAG = "ServerEnabledCharacters";
 
     private CharacterBanManager() {
     }
@@ -94,6 +95,24 @@ public final class CharacterBanManager {
         return server != null && serverData(server).allowedCharacters.contains(characterId);
     }
 
+    public static boolean setServerCharacterEnabled(MinecraftServer server, String characterId, boolean enabled) {
+        if (server == null || characterId == null || characterId.isBlank()) {
+            return false;
+        }
+        ServerBanData data = serverData(server);
+        boolean changed = enabled
+                ? data.enabledCharacters.add(characterId)
+                : data.enabledCharacters.remove(characterId);
+        if (changed) {
+            data.setDirty();
+        }
+        return changed;
+    }
+
+    public static boolean isServerCharacterEnabled(MinecraftServer server, String characterId) {
+        return server != null && serverData(server).enabledCharacters.contains(characterId);
+    }
+
     public static void copy(net.minecraft.world.entity.player.Player from, net.minecraft.world.entity.player.Player to) {
         for (String key : java.util.List.of(PLAYER_BANS_TAG, PLAYER_ALLOWS_TAG)) {
             if (from.getPersistentData().contains(key, Tag.TAG_LIST))
@@ -144,6 +163,7 @@ public final class CharacterBanManager {
     private static final class ServerBanData extends SavedData {
         private final Set<String> bannedCharacters = new LinkedHashSet<>();
         private final Set<String> allowedCharacters = new LinkedHashSet<>();
+        private final Set<String> enabledCharacters = new LinkedHashSet<>();
 
         private static ServerBanData load(CompoundTag tag) {
             ServerBanData data = new ServerBanData();
@@ -153,6 +173,8 @@ public final class CharacterBanManager {
             }
             ListTag allows = tag.getList(SERVER_ALLOWS_TAG, Tag.TAG_STRING);
             for (int i = 0; i < allows.size(); i++) data.allowedCharacters.add(allows.getString(i));
+            ListTag enabled = tag.getList(SERVER_ENABLED_TAG, Tag.TAG_STRING);
+            for (int i = 0; i < enabled.size(); i++) data.enabledCharacters.add(enabled.getString(i));
             return data;
         }
 
@@ -164,6 +186,9 @@ public final class CharacterBanManager {
             ListTag allows = new ListTag();
             allowedCharacters.forEach(id -> allows.add(StringTag.valueOf(id)));
             tag.put(SERVER_ALLOWS_TAG, allows);
+            ListTag enabled = new ListTag();
+            enabledCharacters.forEach(id -> enabled.add(StringTag.valueOf(id)));
+            tag.put(SERVER_ENABLED_TAG, enabled);
             return tag;
         }
 

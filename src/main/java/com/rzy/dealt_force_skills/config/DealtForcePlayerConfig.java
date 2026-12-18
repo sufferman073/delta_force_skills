@@ -145,11 +145,12 @@ public final class DealtForcePlayerConfig {
         boolean stepHeight = id.getNamespace().equals("forge")
                 && id.getPath().equals("step_height_addition");
         if (stepHeight) {
-            defaultValue = 0.5D;
+            defaultValue = 0.6D;
         }
-        // Repair the old zero value while preserving nonzero custom settings.
+        String oldComment = stepHeight ? current.getComment(path) : null;
         if (configured == null || (stepHeight && configured instanceof Number number
-                && number.doubleValue() == 0.0D)) {
+                && (number.doubleValue() == 0.0D || (number.doubleValue() == 0.5D && oldComment != null
+                && oldComment.contains("Default base value: 0.5."))))) {
             current.set(path, defaultValue);
             dirty = true;
         }

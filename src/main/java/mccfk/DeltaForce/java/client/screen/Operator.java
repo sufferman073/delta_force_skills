@@ -94,6 +94,7 @@ public class Operator {
             Map.entry("dealt_force_skills:special/catdad", new PreviewAsset(371, 288)),
             Map.entry("dealt_force_skills:special/department_of_transportation", new PreviewAsset(631, 288)),
             Map.entry("dealt_force_skills:special/gambler", new PreviewAsset(675, 288)),
+            Map.entry("dealt_force_skills:special/philosopher", new PreviewAsset(514, 288)),
             Map.entry("dealt_force_skills:special/lex_ninjia", new PreviewAsset(442, 288)),
             Map.entry("dealt_force_skills:special/manba", new PreviewAsset(182, 288)),
             Map.entry("dealt_force_skills:special/nikaidou_hiro", new PreviewAsset(512, 288)),

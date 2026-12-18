@@ -54,12 +54,6 @@ public final class RaidPlayCommands {
                 .then(literal("prep").executes(c -> run(c.getSource(), p -> { editable(p, false); RaidAssetMenus.openPrep(p); })))
                 .then(literal("storage").executes(c -> run(c.getSource(), p -> { editable(p, true); RaidAssetMenus.openStorage(p); })))
                 .then(literal("purchases").executes(c -> run(c.getSource(), p -> { editable(p, false); RaidAssetMenus.openPurchases(p); })))
-                .then(literal("extract").then(argument("marker", StringArgumentType.word())
-                        .suggests((c, b) -> { RaidMatches.conditionalIds(c.getSource().getPlayerOrException()).forEach(b::suggest); return b.buildFuture(); })
-                        .executes(c -> run(c.getSource(), p -> {
-                            if (!RaidMatches.conditional(p, StringArgumentType.getString(c, "marker")))
-                                throw new IllegalStateException("未满足这个撤离点的范围、占格比例或付款条件。");
-                        }))))
                 .then(literal("spectate").executes(c -> run(c.getSource(), RaidMatches::spectate)))
                 .then(literal("recover").executes(c -> run(c.getSource(), RaidMatches::recover))));
     }

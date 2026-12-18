@@ -33,7 +33,7 @@ public final class RaidWorldState {
         Collection<Actor> actors();
         void extract(UUID actor, String receipt);
         boolean pay(ServerPlayer player, long amount, UUID transaction);
-        default boolean canPay(ServerPlayer player, long amount) { return false; }
+        default boolean canPay(ServerPlayer player, long amount, UUID transaction) { return false; }
         double loadRatio(Entity entity);
         void onExtractionOpened(Vec3 extractionPosition, long endsAtTick);
         void broadcast(Component message);
@@ -57,6 +57,7 @@ public final class RaidWorldState {
     private final Map<String, Marker> markers = new LinkedHashMap<>();
     private final Map<BlockPos, String> interactions = new HashMap<>();
     private final List<Marker> loot = new ArrayList<>();
+    private final List<Marker> conditionalMarkers = new ArrayList<>();
     private final List<ExtractionSwitchRules.Gate> gateDefs = new ArrayList<>();
     private final List<ExtractionSwitchRules.Window> windowDefs = new ArrayList<>();
     private ExtractionSwitchRules gates;
@@ -64,6 +65,11 @@ public final class RaidWorldState {
     private final Map<Long, CompoundTag> generated = new LinkedHashMap<>();
     private final Map<Long, String> containerDefinitions = new HashMap<>();
     private final Set<String> paidDoors = new LinkedHashSet<>();
+    private final Map<String, List<String>> doorLinks = new LinkedHashMap<>();
+    private final Map<String, Integer> doorDelays = new HashMap<>();
+    private final Set<String> doorOnlySwitches = new HashSet<>();
+    private final Map<String, Long> doorReadyAt = new LinkedHashMap<>();
+    private final NavigableSet<Long> doorDeadlines = new TreeSet<>();
     private final Map<String, UUID> doorPayers = new LinkedHashMap<>();
     private final Set<UUID> settledActors = new LinkedHashSet<>();
     private final Map<String, PendingCycle> pendingCycles = new LinkedHashMap<>();
@@ -96,7 +102,14 @@ public final class RaidWorldState {
                         && bool(config, "startCountdownOnInteract", true), "Unsupported switch interaction: " + id);
                 int uses = config.has("maxUses") ? config.get("maxUses").getAsInt()
                         : bool(config, "singleUsePerInstance", false) ? 1 : ExtractionSwitchRules.UNLIMITED;
-                gateDefs.add(new ExtractionSwitchRules.Gate(id, uses));
+                if (config.getAsJsonArray("extractionIds").size() == 0) doorOnlySwitches.add(id);
+                else gateDefs.add(new ExtractionSwitchRules.Gate(id, uses));
+                addInteractions(marker);
+            } else if (kind.equals("interact.switch_door")) {
+                MarkerRules.validate(kind, config);
+                List<String> links = MarkerRules.switchIds(config);
+                require(!links.isEmpty(), "Switch door has no switches: " + id);
+                doorLinks.put(id, links);
                 addInteractions(marker);
             } else if (kind.equals("interact.paid_door")) {
                 require("right_click_block".equals(string(config, "interactMode", "right_click_block"))
@@ -110,6 +123,7 @@ public final class RaidWorldState {
                     windowDefs.add(new ExtractionSwitchRules.Window(id, MarkerRules.switchIds(config),
                             MarkerRules.requiredSwitchCount(config), config.get("durationTicks").getAsLong()));
                 } else if (kind.equals("extract.conditional")) {
+                    conditionalMarkers.add(marker);
                     require("player_confirm".equals(string(config, "interaction", "player_confirm")), "Unsupported conditional interaction: " + id);
                     String mode = string(config, "conditionMode", "all");
                     require(mode.equals("all") || mode.equals("any"), "Unknown conditionMode: " + id);
@@ -126,6 +140,15 @@ public final class RaidWorldState {
                     && target.getY() >= origin.getY() && target.getY() < origin.getY() + template.sizeY()
                     && target.getZ() >= origin.getZ() && target.getZ() < origin.getZ() + template.sizeZ(), "Marker target outside instance: " + id);
         }
+        for (List<String> links : doorLinks.values()) for (String id : links) {
+            Marker gate = markers.get(id);
+            require(gate != null && gate.kind.equals("switch.evac"), "Invalid door switch: " + id);
+            JsonElement delay = gate.config.get("doorDelayTicks");
+            int ticks = delay == null ? 0 : delay.getAsBigDecimal().intValueExact();
+            require(ticks >= 0, "Negative door delay: " + id);
+            doorDelays.put(id, ticks);
+        }
+        require(doorDelays.keySet().containsAll(doorOnlySwitches), "Switch without linked extraction or door");
         for (ExtractionSwitchRules.Gate gate : gateDefs) {
             Set<String> declared = new LinkedHashSet<>(strings(markers.get(gate.id()).config.getAsJsonArray("extractionIds")));
             Set<String> actual = new LinkedHashSet<>();
@@ -146,19 +169,17 @@ public final class RaidWorldState {
             if (++count == PREPARE_BATCH) break;
         }
         if (preparedMarkers.size() == loot.size()) {
-            syncPhysical(true);
+            syncPhysical(true, level.getServer().overworld().getGameTime());
             prepared = true;
         }
         return prepared;
     }
     public boolean prepared() { return prepared; }
     public int generationCount() { return generated.size(); }
-    public List<String> conditionalMarkerIds() {
-        return markers.values().stream().filter(m -> m.kind.equals("extract.conditional")).map(Marker::id).toList();
-    }
 
     public void tick(long now, Callbacks callbacks) {
         if (!prepared) return;
+        tickConditional(now, callbacks);
         if (now % 20 == 0) signalExtractions(now, callbacks);
         for (ExtractionSwitchRules.Cycle cycle : gates.due(now)) {
             Marker marker = markers.get(cycle.windowId());
@@ -179,12 +200,13 @@ public final class RaidWorldState {
             if (gates.complete(cycle.windowId(), cycle.number(), now)) {
                 pendingCycles.remove(cycle.windowId());
                 callbacks.changed();
-                syncPhysical(false);
+                syncPhysical(false, now);
                 callbacks.broadcast(Component.literal("撤离窗口已结束。"));
             }
         }
-        if (now >= nextPhysicalSync) {
-            syncPhysical(false);
+        if (now >= nextPhysicalSync || (!doorDeadlines.isEmpty() && doorDeadlines.first() <= now)) {
+            syncPhysical(false, now);
+            doorDeadlines.headSet(now, true).clear();
             nextPhysicalSync = now + 20;
         }
     }
@@ -196,14 +218,6 @@ public final class RaidWorldState {
             Marker nearest = null; double distance = Double.POSITIVE_INFINITY; boolean within = false;
             for (Marker marker : markers.values()) if (marker.kind.startsWith("extract.")) {
                 var window = windows.get(marker.id);
-                if (marker.kind.equals("extract.conditional")) {
-                    JsonObject conditions = marker.config.getAsJsonObject("conditions");
-                    boolean load = conditions.has("maxLoadRatio"), fee = conditions.has("payment");
-                    double ratio = load ? callbacks.loadRatio(player) : 0;
-                    boolean light = load && Double.isFinite(ratio) && ratio >= 0 && ratio <= conditions.get("maxLoadRatio").getAsDouble();
-                    boolean funded = fee && callbacks.canPay(player, price(conditions.getAsJsonObject("payment")));
-                    if ("all".equals(string(marker.config, "conditionMode", "all")) ? (load && !light || fee && !funded) : (!light && !funded)) continue;
-                }
                 if (window != null && (!window.active() || window.endsAtTick() < now)) continue;
                 if (window != null) {
                     JsonObject zone = marker.config.getAsJsonObject("zone");
@@ -216,6 +230,7 @@ public final class RaidWorldState {
                 }
                 double range = player.distanceToSqr(marker.position);
                 if (range < 160*160) level.sendParticles(player, dust, true, marker.position.x, marker.position.y+1.5, marker.position.z, 20, .45, 1.1, .45, .04);
+                if (window == null || visits.containsKey(actor.id)) continue;
                 boolean inside = zone(marker, actor.position);
                 if (zone(marker, marker.position.add(actor.position.subtract(marker.position).scale(1/1.5)))
                         && (nearest == null || inside && !within || inside == within && range < distance)) {
@@ -224,7 +239,7 @@ public final class RaidWorldState {
             }
             if (nearest != null) {
                 var window = windows.get(nearest.id);
-                String status = window == null ? "条件撤离 · /raid extract " + nearest.id : "撤离倒计时 " + Math.max(0,(window.endsAtTick()-now+19)/20) + " 秒";
+                String status = "撤离倒计时 " + Math.max(0,(window.endsAtTick()-now+19)/20) + " 秒";
                 player.displayClientMessage(Component.literal(status).withStyle(within ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED), true);
             }
         }
@@ -237,13 +252,22 @@ public final class RaidWorldState {
         if (!prepared || !callbacks.requireParticipant(player)) return true;
         Marker marker = markers.get(id);
         // Check the actual targets before spending a use or a player's currency.
-        syncMarker(marker, true);
+        syncMarker(marker, true, now);
         if (marker.kind.equals("switch.evac")) {
-            ExtractionSwitchRules.PullResult result = gates.pull(id, now);
+            ExtractionSwitchRules.PullResult result = doorOnlySwitches.contains(id)
+                    ? new ExtractionSwitchRules.PullResult(doorReadyAt.containsKey(id) ? ExtractionSwitchRules.PullStatus.ALREADY_PULLED
+                            : ExtractionSwitchRules.PullStatus.PULLED, List.of()) : gates.pull(id, now);
             if (result.status() == ExtractionSwitchRules.PullStatus.PULLED) {
+                Integer delay = doorDelays.get(id);
+                if (delay != null && !doorReadyAt.containsKey(id)) {
+                    long deadline = Math.addExact(now, delay.longValue());
+                    doorReadyAt.put(id, deadline);
+                    doorDeadlines.add(deadline);
+                }
                 // Save the latch and spent use before announcing or allowing another interaction.
                 callbacks.changed();
-                syncMarker(marker, true);
+                syncMarker(marker, true, now);
+                if (delay != null && delay == 0) syncPhysical(false, now);
                 callbacks.broadcast(Component.literal("已拉闸：" + id));
                 for (ExtractionSwitchRules.Cycle cycle : result.started()) {
                     callbacks.onExtractionOpened(markers.get(cycle.windowId()).position, cycle.endsAtTick());
@@ -251,9 +275,11 @@ public final class RaidWorldState {
                 }
                 if (!result.started().isEmpty()) { callbacks.changed(); signalExtractions(now, callbacks); }
             } else {
-                syncMarker(marker, true);
+                syncMarker(marker, true, now);
                 player.sendSystemMessage(Component.literal("已拉闸，当前不可再次使用。"));
             }
+        } else if (doorLinks.containsKey(id)) {
+            if (!switchDoorOpen(id, now)) player.displayClientMessage(Component.translatable("commands.dealt_force_skills.map_editor.switch_door_locked"), true);
         } else {
             if (!paidDoors.contains(id)) {
                 long quotedPrice = price(marker.config.getAsJsonObject("price"));
@@ -284,38 +310,81 @@ public final class RaidWorldState {
                 callbacks.changed();
                 callbacks.broadcast(Component.literal("付费门已开启：" + id));
             }
-            syncMarker(marker, true);
+            syncMarker(marker, true, now);
         }
         return true;
     }
 
-    public boolean confirmConditional(ServerPlayer player, String markerId, Callbacks callbacks) {
-        Marker marker = markers.get(markerId);
-        if (marker == null || !marker.kind.equals("extract.conditional")) return false;
-        if (!prepared || !callbacks.requireParticipant(player) || settledActors.contains(player.getUUID())) return true;
-        Actor actor = callbacks.actors().stream().filter(a -> a.id.equals(player.getUUID())).findFirst().orElse(null);
-        if (actor == null || !zone(marker, actor.position)) {
-            player.sendSystemMessage(Component.literal("需要站在该撤离区域内。"));
-            return true;
-        }
-        JsonObject conditions = marker.config.getAsJsonObject("conditions");
-        boolean hasLoad = conditions.has("maxLoadRatio"), hasPayment = conditions.has("payment");
-        double ratio = hasLoad ? callbacks.loadRatio(actor.entity) : 0;
-        boolean loadPass = hasLoad && Double.isFinite(ratio) && ratio >= 0 && ratio <= conditions.get("maxLoadRatio").getAsDouble();
+    private record Quote(boolean eligible, long charge, String requirements) { }
+    private record Visit(Marker marker, long lastTick, long started, Quote quote) { }
+    private static final int HOLD_TICKS = 5 * 20;
+    private final Map<UUID, Visit> visits = new HashMap<>();
+
+    private static String percent(double ratio) {
+        return java.math.BigDecimal.valueOf(ratio).movePointRight(2).stripTrailingZeros().toPlainString() + "%";
+    }
+
+    private Quote quote(Marker marker, ServerPlayer player, Callbacks callbacks) {
+        JsonObject rules = marker.config.getAsJsonObject("conditions");
         boolean all = "all".equals(string(marker.config, "conditionMode", "all"));
-        // In "any" mode a passing free condition must never cause an unnecessary debit.
-        if (all && hasLoad && !loadPass || !all && !loadPass && !hasPayment) {
-            player.sendSystemMessage(Component.literal("当前物品占格比例不满足撤离条件。"));
-            return true;
+        List<String> parts = new ArrayList<>(2);
+        boolean hasLoad = rules.has("maxLoadRatio"), hasFee = rules.has("payment");
+        boolean light = false, funded = false;
+        if (hasLoad) {
+            double ratio = callbacks.loadRatio(player), maximum = rules.get("maxLoadRatio").getAsDouble();
+            light = Double.isFinite(ratio) && ratio >= 0 && ratio <= maximum;
+            parts.add((light ? "✓ " : "✗ ") + "物品占格 ≤ " + percent(maximum));
         }
-        if (hasPayment && (all || !loadPass)
-                && !callbacks.pay(player, price(conditions.getAsJsonObject("payment")),
-                RaidWorldLogic.transaction(instance, "conditional/" + markerId + "/" + actor.id))) {
-            player.sendSystemMessage(Component.literal("哈夫币不足，无法撤离。"));
-            return true;
+        long fee = hasFee ? price(rules.getAsJsonObject("payment")) : 0;
+        if (hasFee) {
+            funded = callbacks.canPay(player, fee, transaction(marker, player));
+            parts.add((funded ? "✓ " : "✗ ") + "支付 " + fee + " 哈夫币");
         }
-        settle(actor.id, "conditional/" + markerId, callbacks);
-        return true;
+        return new Quote(all ? (!hasLoad || light) && (!hasFee || funded) : light || funded,
+                hasFee && (all || !light) ? fee : 0, String.join(all ? " 且 " : " 或 ", parts));
+    }
+
+    private UUID transaction(Marker marker, ServerPlayer player) {
+        return RaidWorldLogic.transaction(instance, "conditional/" + marker.id + "/" + player.getUUID());
+    }
+
+    private void tickConditional(long now, Callbacks callbacks) {
+        for (Actor actor : callbacks.actors()) {
+            if (!(actor.entity instanceof ServerPlayer player) || settledActors.contains(actor.id) || player.isSpectator()) continue;
+            Marker nearest = null; double distance = Double.POSITIVE_INFINITY;
+            for (Marker marker : conditionalMarkers) {
+                double range = actor.position.distanceToSqr(marker.position);
+                if (range < distance && zone(marker, actor.position)) { nearest = marker; distance = range; }
+            }
+            if (nearest == null || !callbacks.requireParticipant(player)) {
+                if (visits.remove(actor.id) != null) player.displayClientMessage(Component.empty(), true);
+                continue;
+            }
+            Visit prior = visits.get(actor.id);
+            boolean entered = prior == null || prior.marker != nearest || prior.lastTick != now - 1;
+            long started = entered ? -1 : prior.started;
+            boolean confirm = started >= 0 && player.isShiftKeyDown() && now - started > HOLD_TICKS;
+            boolean refresh = entered || now % 20 == 0 || confirm;
+            Quote quote = refresh ? quote(nearest, player, callbacks) : prior.quote;
+            if (!player.isShiftKeyDown() || !quote.eligible) started = -1;
+            else if (started < 0) started = now;
+            if (confirm && quote.eligible) {
+                if (quote.charge == 0 || callbacks.pay(player, quote.charge, transaction(nearest, player))) {
+                    visits.remove(actor.id);
+                    settle(actor.id, "conditional/" + nearest.id, callbacks);
+                    continue;
+                }
+                quote = new Quote(false, quote.charge, quote.requirements + " · 扣款失败");
+                started = -1;
+            }
+            if (refresh || started != prior.started) {
+                String hold = started < 0 ? "连续潜行超过 5 秒确认" : "保持潜行 " + Math.max(1, (HOLD_TICKS - (now - started) + 19) / 20) + " 秒";
+                player.displayClientMessage(Component.literal((quote.eligible ? "可撤离" : "不可撤离") + " · " + quote.requirements
+                        + (quote.eligible ? " · " + hold : "")).withStyle(quote.eligible ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED), true);
+            }
+            visits.put(actor.id, new Visit(nearest, now, started, quote));
+        }
+        visits.values().removeIf(visit -> visit.lastTick != now);
     }
 
     private void settle(UUID actor, String reason, Callbacks callbacks) {
@@ -393,19 +462,30 @@ public final class RaidWorldState {
         return new Storage(target, (Container) block, List.of(block));
     }
 
-    private void syncPhysical(boolean strict) {
-        for (Marker marker : markers.values())
-            if (marker.kind.equals("switch.evac") || marker.kind.equals("interact.paid_door")) syncMarker(marker, strict);
+    private boolean switchDoorOpen(String id, long now) {
+        for (String gate : doorLinks.get(id)) {
+            Long ready = doorReadyAt.get(gate);
+            if (ready == null || ready > now) return false;
+        }
+        return true;
     }
-    private void syncMarker(Marker marker, boolean strict) {
+
+    private void syncPhysical(boolean strict, long now) {
+        for (Marker marker : markers.values())
+            if (marker.kind.equals("switch.evac") || marker.kind.equals("interact.paid_door") || doorLinks.containsKey(marker.id))
+                syncMarker(marker, strict, now);
+    }
+    private void syncMarker(Marker marker, boolean strict, long now) {
         boolean gate = marker.kind.equals("switch.evac");
-        boolean enabled = gate ? gates.isPulled(marker.id) : paidDoors.contains(marker.id);
+        boolean enabled = gate ? (doorOnlySwitches.contains(marker.id) ? doorReadyAt.containsKey(marker.id) : gates.isPulled(marker.id))
+                : doorLinks.containsKey(marker.id) ? switchDoorOpen(marker.id, now) : paidDoors.contains(marker.id);
         for (BlockPos target : marker.targets) {
             if (!strict && !level.hasChunkAt(target)) continue;
             BlockState state = level.getBlockState(target);
             var property = gate ? BlockStateProperties.POWERED : BlockStateProperties.OPEN;
             require(state.hasProperty(property), "Missing " + marker.kind + " target at " + target);
-            if (state.getValue(property) != enabled) level.setBlock(target, state.setValue(property, enabled), 3);
+            if (state.getValue(property) != enabled) level.setBlock(target, state.setValue(property, enabled),
+                    gate && doorDelays.containsKey(marker.id) ? 2 : 3);
         }
     }
 
@@ -418,6 +498,11 @@ public final class RaidWorldState {
         tag.putBoolean("Prepared", prepared);
         tag.put("PreparedMarkers", stringTags(preparedMarkers));
         tag.put("PaidDoors", stringTags(paidDoors));
+        if (!doorReadyAt.isEmpty()) {
+            CompoundTag deadlines = new CompoundTag();
+            doorReadyAt.forEach(deadlines::putLong);
+            tag.put("DoorSwitchDeadlines", deadlines);
+        }
         CompoundTag payers = new CompoundTag();
         doorPayers.forEach(payers::putUUID);
         tag.put("DoorPayers", payers);
@@ -457,6 +542,13 @@ public final class RaidWorldState {
         require(lootIds.containsAll(result.preparedMarkers) && (!result.prepared || lootIds.equals(result.preparedMarkers)), "Invalid prepared marker state");
         result.paidDoors.addAll(strings(tag.getList("PaidDoors", Tag.TAG_STRING)));
         for (String id : result.paidDoors) require(result.isDoor(id), "Unknown paid door: " + id);
+        CompoundTag deadlines = tag.getCompound("DoorSwitchDeadlines");
+        for (String id : deadlines.getAllKeys()) {
+            long deadline = deadlines.getLong(id);
+            require(result.doorDelays.containsKey(id) && deadlines.contains(id, Tag.TAG_LONG) && deadline >= 0, "Invalid door switch deadline: " + id);
+            result.doorReadyAt.put(id, deadline);
+            result.doorDeadlines.add(deadline);
+        }
         CompoundTag payers = tag.getCompound("DoorPayers");
         for (String id : payers.getAllKeys()) {
             require(result.isDoor(id), "Unknown door payer: " + id);
@@ -498,7 +590,8 @@ public final class RaidWorldState {
         return result;
     }
     public boolean lockedDoor(BlockPos pos) {
-        String id=interactions.get(pos); return isDoor(id) && !paidDoors.contains(id);
+        String id = interactions.get(pos);
+        return doorLinks.containsKey(id) ? !switchDoorOpen(id, level.getServer().overworld().getGameTime()) : isDoor(id) && !paidDoors.contains(id);
     }
     private boolean isDoor(String id) { return markers.containsKey(id) && markers.get(id).kind.equals("interact.paid_door"); }
     private void addInteractions(Marker marker) {

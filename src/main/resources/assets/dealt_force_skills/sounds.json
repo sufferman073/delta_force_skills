@@ -1,4 +1,385 @@
 {
+  "philosopher_heavy_impact": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_heavy_impact"
+    ]
+  },
+  "philosopher_banana_spin": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_banana_spin"
+    ]
+  },
+  "philosopher_banana_rhythm": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_banana_rhythm"
+    ]
+  },
+  "philosopher_pounce": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_pounce"
+    ]
+  },
+  "philosopher_express": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_express"
+    ]
+  },
+  "philosopher_powerbomb": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_powerbomb"
+    ]
+  },
+  "philosopher_billy_recovery": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_billy_recovery"
+    ]
+  },
+  "philosopher_van_bind": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_van_bind"
+    ]
+  },
+  "philosopher_manan_dive": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_manan_dive"
+    ]
+  },
+  "philosopher_kazuya_combo": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_kazuya_combo"
+    ]
+  },
+  "philosopher_manan_rescue": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_manan_rescue"
+    ]
+  },
+  "philosopher_switch_billy": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_billy"
+    ]
+  },
+  "philosopher_switch_van": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_van"
+    ]
+  },
+  "philosopher_switch_bacon": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_bacon"
+    ]
+  },
+  "philosopher_switch_manan": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_manan"
+    ]
+  },
+  "philosopher_switch_kazuya": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_kazuya"
+    ]
+  },
+  "philosopher_switch_banana": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_banana"
+    ]
+  },
+  "philosopher_switch_gosaku": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_gosaku"
+    ]
+  },
+  "philosopher_switch_ginkaku": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_switch_ginkaku"
+    ]
+  },
+  "philosopher_unlock": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_unlock"
+    ]
+  },
+  "philosopher_enlightenment": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_enlightenment"
+    ]
+  },
+  "philosopher_grip": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_grip"
+    ]
+  },
+  "philosopher_grip_fail": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_grip_fail"
+    ]
+  },
+  "philosopher_carry": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_carry"
+    ]
+  },
+  "philosopher_exert": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_exert"
+    ]
+  },
+  "philosopher_release": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_release"
+    ]
+  },
+  "philosopher_release_end": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_release_end"
+    ]
+  },
+  "philosopher_stamina_empty": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_stamina_empty"
+    ]
+  },
+  "philosopher_heavy_punch": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_heavy_punch"
+    ]
+  },
+  "philosopher_uppercut": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_uppercut"
+    ]
+  },
+  "philosopher_low_kick": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_low_kick"
+    ]
+  },
+  "philosopher_whirlwind_palm": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_whirlwind_palm"
+    ]
+  },
+  "philosopher_charged_strike": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_charged_strike"
+    ]
+  },
+  "philosopher_high_jump": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_high_jump"
+    ]
+  },
+  "philosopher_air_jump": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_air_jump"
+    ]
+  },
+  "philosopher_atalang": {
+    "sounds": ["dealt_force_skills:philosopher/philosopher_atalang"]
+  },
+  "philosopher_manan_realm": {
+    "sounds": ["dealt_force_skills:wildfire/core_leap"]
+  },
+  "philosopher_wall_kick": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_wall_kick"
+    ]
+  },
+  "philosopher_breakfall": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_breakfall"
+    ]
+  },
+  "philosopher_hang": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_hang"
+    ]
+  },
+  "philosopher_dash_elbow": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_dash_elbow"
+    ]
+  },
+  "philosopher_slide_sweep": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_slide_sweep"
+    ]
+  },
+  "philosopher_flying_knee": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_flying_knee"
+    ]
+  },
+  "philosopher_roll_counter": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_roll_counter"
+    ]
+  },
+  "philosopher_diving_slam": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_diving_slam"
+    ]
+  },
+  "philosopher_slam": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_slam"
+    ]
+  },
+  "philosopher_suplex": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_suplex"
+    ]
+  },
+  "philosopher_choke": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_choke"
+    ]
+  },
+  "philosopher_throw": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_throw"
+    ]
+  },
+  "philosopher_wall_slam": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_wall_slam"
+    ]
+  },
+  "philosopher_piledriver": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_piledriver"
+    ]
+  },
+  "philosopher_storm_lift": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_storm_lift"
+    ]
+  },
+  "philosopher_storm_land": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_storm_land"
+    ]
+  },
+  "philosopher_block": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_block"
+    ]
+  },
+  "philosopher_parry": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_parry"
+    ]
+  },
+  "philosopher_reversal": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_reversal"
+    ]
+  },
+  "philosopher_escape": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_escape"
+    ]
+  },
+  "philosopher_hurt_1": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_hurt_1"
+    ]
+  },
+  "philosopher_hurt_2": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_hurt_2"
+    ]
+  },
+  "philosopher_hurt_heavy": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_hurt_heavy"
+    ]
+  },
+  "philosopher_billy_wrestle": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_billy_wrestle"
+    ]
+  },
+  "philosopher_billy_peak": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_billy_peak"
+    ]
+  },
+  "philosopher_van_fantasy": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_van_fantasy"
+    ]
+  },
+  "philosopher_van_domain": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_van_domain"
+    ]
+  },
+  "philosopher_bacon_punch": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_bacon_punch"
+    ]
+  },
+  "philosopher_bacon_quake": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_bacon_quake"
+    ]
+  },
+  "philosopher_kazuya_step": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_kazuya_step"
+    ]
+  },
+  "philosopher_gosaku_anchor": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_gosaku_anchor"
+    ]
+  },
+  "philosopher_gosaku_press": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_gosaku_press"
+    ]
+  },
+  "philosopher_ginkaku_break": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_ginkaku_break"
+    ]
+  },
+  "philosopher_ginkaku_return": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_ginkaku_return"
+    ]
+  },
+  "philosopher_manan_peak": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_manan_peak"
+    ]
+  },
+  "philosopher_knockdown": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_knockdown"
+    ]
+  },
+  "philosopher_kill_mob": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_kill_mob"
+    ]
+  },
+  "philosopher_death": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_death"
+    ]
+  },
+  "philosopher_van_unlock": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_van_unlock"
+    ]
+  },
+  "philosopher_van_counter": {
+    "sounds": [
+      "dealt_force_skills:philosopher/philosopher_van_counter"
+    ]
+  },
   "shield_bash": {
     "sounds": [
       {
