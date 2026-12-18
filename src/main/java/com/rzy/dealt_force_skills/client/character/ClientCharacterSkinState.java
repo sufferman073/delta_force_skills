@@ -61,7 +61,8 @@ public final class ClientCharacterSkinState {
     }
 
     public static Optional<ResourceLocation> skinFor(Player player) {
-        return CharacterSkinTextures.skinFor(skinCharacterIdFor(player));
+        String character = skinCharacterIdFor(player);
+        return CharacterSkinTextures.skinFor(character, character != null && ClientSinevaRenderState.isBombSuitActive(player));
     }
 
     public static Optional<String> modelFor(Player player) {

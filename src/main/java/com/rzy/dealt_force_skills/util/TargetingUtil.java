@@ -22,7 +22,7 @@ public final class TargetingUtil {
         return isTargetablePlayer(player, false);
     }
 
-    private static boolean isTargetablePlayer(Player player, boolean selectedCorpsOpponent) {
+    private static boolean isTargetablePlayer(Player player, boolean allowAdventure) {
         if (!player.isAlive()
                 || player.isSpectator()
                 || player.getAbilities().instabuild
@@ -31,7 +31,7 @@ public final class TargetingUtil {
         }
         if (player instanceof ServerPlayer serverPlayer) {
             return (!hasUntargetableGameMode(serverPlayer)
-                    || selectedCorpsOpponent && serverPlayer.gameMode.getGameModeForPlayer() == GameType.ADVENTURE)
+                    || allowAdventure && serverPlayer.gameMode.getGameModeForPlayer() == GameType.ADVENTURE)
                     && !UndeadStateManager.blocksIncomingAttack(serverPlayer);
         }
         return true;
@@ -61,11 +61,15 @@ public final class TargetingUtil {
         if (isCommanderSource(owner)) {
             return isHostilePlayerFor(owner, target);
         }
+        if (isSelf(owner, target) && target instanceof ServerPlayer player
+                && player.gameMode.getGameModeForPlayer() == GameType.ADVENTURE)
+            return isTargetablePlayer(player, com.rzy.dealt_force_skills.raid.RaidMatches.participating(player));
         return isTargetablePlayer(target)
                 && (isSelf(owner, target) || !shouldSkipFriendlyExceptSelf(owner, target));
     }
 
     public static boolean isSelfOrHostileLivingFor(Entity owner, LivingEntity target) {
+        if (target instanceof Player player && isSelf(owner, target)) return isSelfOrHostilePlayerFor(owner, player);
         if (isCommanderSource(owner)) {
             return isHostileLivingFor(owner, target);
         }

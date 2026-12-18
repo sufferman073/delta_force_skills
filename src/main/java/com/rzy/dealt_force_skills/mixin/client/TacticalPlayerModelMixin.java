@@ -77,7 +77,10 @@ public abstract class TacticalPlayerModelMixin implements TacticalPoseRestorer {
                 net.minecraft.util.Mth.clamp(age - player.tickCount, 0, 1));
         com.rzy.dealt_force_skills.client.visual.BareSkillHandVisuals.poseArms(player, (PlayerModel<?>)(Object)this,
                 net.minecraft.util.Mth.clamp(age - player.tickCount, 0, 1));
+        com.rzy.dealt_force_skills.client.visual.ClientSinevaVisualState.poseArms(player, (PlayerModel<?>)(Object)this,
+                net.minecraft.util.Mth.clamp(age - player.tickCount, 0, 1), d);
         com.rzy.dealt_force_skills.client.visual.KnockdownPlayerPose.apply((PlayerModel<?>)(Object)this, player);
+        com.rzy.dealt_force_skills.client.PhilosopherPose.apply((PlayerModel<?>)(Object)this, player, age);
         dfs$applied = new PartPose[parts.length];
         for (int i = 0; i < parts.length; i++) dfs$applied[i] = parts[i].storePose();
     }

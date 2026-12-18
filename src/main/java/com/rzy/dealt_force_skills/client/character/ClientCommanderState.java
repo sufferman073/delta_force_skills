@@ -3,6 +3,7 @@ package com.rzy.dealt_force_skills.client.character;
 import com.rzy.dealt_force_skills.character.ModCharacters;
 import com.rzy.dealt_force_skills.character.SkillSlot;
 import com.rzy.dealt_force_skills.character.commander.CommanderSkillChoice;
+import com.rzy.dealt_force_skills.client.visual.ClientToolHandMotion;
 import com.rzy.dealt_force_skills.character.commander.CommanderBranchUpgrade;
 import com.rzy.dealt_force_skills.character.commander.CommanderSupport;
 import com.rzy.dealt_force_skills.character.commander.CommanderUpgrade;
@@ -207,6 +208,7 @@ public final class ClientCommanderState {
         if (choice == null) {
             return false;
         }
+        ClientToolHandMotion.noteSkillUse(characterId, slot);
         NetworkHandler.sendToServer(new C2S_UseCommanderInheritedSkill(choice, inheritedAlternate));
         return true;
     }

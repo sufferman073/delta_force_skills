@@ -21,6 +21,12 @@ import java.util.Map;
 public final class DepartmentTracker {
     public static final String KEY = "dealt_force_skills.departments";
     public static final int PAGE_SIZE = 64;
+
+    public static boolean isOnline(ServerPlayer player) {
+        return player != null && player.server != null && player.connection != null
+                && player.connection.isAcceptingMessages()
+                && player.server.getPlayerList().getPlayer(player.getUUID()) == player;
+    }
     private final Map<String, DepartmentCatalog.Definition> catalog;
     private final Map<String, List<DepartmentCatalog.Objective>> leaves;
 
@@ -373,7 +379,7 @@ public final class DepartmentTracker {
     }
 
     private void finishIfSatisfied(ServerPlayer player, DepartmentCatalog.Definition task, CompoundTag data, long tick) {
-        if (TaskProgress.status(data, tick) != TaskProgress.Status.ACTIVE) return;
+        if (!isOnline(player) || TaskProgress.status(data, tick) != TaskProgress.Status.ACTIVE) return;
         List<DepartmentCatalog.Objective> flat = leaves.get(task.id());
         rememberCompletedWindows(player,task,data,tick);
         for(int i=0;i<task.goals().size();i++)if(!rootSatisfied(player,task,i,data,tick))return;
@@ -452,6 +458,7 @@ public final class DepartmentTracker {
 
     /** Death, actual healing and successful consumable use are independent failure reasons. */
     public void fail(ServerPlayer player, String reason) {
+        if (!isOnline(player)) return;
         long tick = now(player);
         for (var task : catalog.values()) {
             CompoundTag data = state(player, task.id());

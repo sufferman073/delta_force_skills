@@ -44,7 +44,8 @@ public final class StingerStateManager {
       "characters.stinger.stinger_state_manager.stim_heal_per_second_fraction", 0.05F
    ));
     /** Self-rescue becomes available on a fixed 60-second server-time cooldown. */
-    public static final int DOWNED_COOLDOWN_TICKS = 60 * 20;
+    public static volatile int DOWNED_COOLDOWN_TICKS = DealtForceConfig.bind("DOWNED_COOLDOWN_TICKS",
+            () -> Math.max(0, Math.min(72000, DealtForceConfig.intValue("characters.stinger.stinger_state_manager.downed_cooldown_ticks", 60 * 20))));
    public static volatile int REVIVE_OTHER_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("REVIVE_OTHER_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.stinger.stinger_state_manager.revive_other_ticks", 60));
    public static volatile int REVIVE_SELF_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("REVIVE_SELF_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.stinger.stinger_state_manager.revive_self_ticks", 20));
    public static volatile double REVIVE_RANGE = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("REVIVE_RANGE", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.doubleValue("characters.stinger.stinger_state_manager.revive_range", 1.5));

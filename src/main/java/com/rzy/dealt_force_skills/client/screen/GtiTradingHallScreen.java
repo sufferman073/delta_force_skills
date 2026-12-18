@@ -148,6 +148,14 @@ public final class GtiTradingHallScreen extends Screen {
         return super.mouseClicked(ScreenScale.toLocalCoordinate(mouseX, scaleFactor),
                 ScreenScale.toLocalCoordinate(mouseY, scaleFactor), button);
     }
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (embedded && minecraft != null && minecraft.options.keyInventory.matches(keyCode, scanCode)) {
+            var focused = getFocused();
+            if (focused != null) focused.keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
     @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         return super.mouseDragged(ScreenScale.toLocalCoordinate(mouseX, scaleFactor),
                 ScreenScale.toLocalCoordinate(mouseY, scaleFactor), button,

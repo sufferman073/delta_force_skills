@@ -27,7 +27,7 @@ public final class MapEditorToolItem extends Item {
     private static final String MODE = "DfsMapEditorMode";
     public enum Tool {
         PLAYER("player_spawn", "spawn.team"), OPERATIVE("operative_spawn", "spawn.team"),
-        DOOR("door", "interact.paid_door"), LOOT("loot", "loot.common", "loot.rare", "loot.high"),
+        DOOR("door", "interact.paid_door", "interact.switch_door"), LOOT("loot", "loot.common", "loot.rare", "loot.high"),
         MOB("mob_spawn", "spawn.continuous", "spawn.special_once", "spawn.boss_random"),
         EXTRACT("extraction", "extract.timed", "extract.conditional"), SWITCH("evac_switch", "switch.evac");
         public final String id;

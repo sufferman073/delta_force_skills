@@ -1,6 +1,7 @@
 package com.rzy.dealt_force_skills.stamina;
 
 import com.rzy.dealt_force_skills.character.commander.CommanderBranchUpgrade;
+import com.rzy.dealt_force_skills.character.philosopher.Philosopher;
 import com.rzy.dealt_force_skills.character.commander.CommanderStateManager;
 import com.rzy.dealt_force_skills.effect.InjuryManager;
 import com.rzy.dealt_force_skills.network.NetworkHandler;
@@ -38,7 +39,7 @@ public final class StaminaManager {
         double base = com.rzy.dealt_force_skills.config.DealtForceConfig.doubleValue(
                 "stamina.base_capacity", StaminaRules.BASE_CAPACITY);
         return StaminaRules.capacity(Double.isFinite(base) ? base : StaminaRules.BASE_CAPACITY,
-                training, capacity, boost, 0.0D);
+                training, capacity, boost, 0.0D) * Philosopher.capacity(player);
     }
 
     public static double skillCost(Player player, double baseCost) {
@@ -64,8 +65,12 @@ public final class StaminaManager {
     }
 
     public static ConsumeResult canConsume(Player player, double amount) {
+        return canConsume(player, amount, true);
+    }
+
+    public static ConsumeResult canConsume(Player player, double amount, boolean activeCost) {
         if (player == null) return ConsumeResult.UNAVAILABLE;
-        return StaminaRules.canSpend(currentValue(player), amount, 0.0D, isFree(player))
+        return StaminaRules.canSpend(currentValue(player), Philosopher.cost(player, amount, activeCost), 0.0D, isFree(player))
                 ? ConsumeResult.SUCCESS : ConsumeResult.NOT_ENOUGH;
     }
 
@@ -74,9 +79,20 @@ public final class StaminaManager {
     }
 
     public static ConsumeResult consumeAboveFloor(Player player, double amount, double floor) {
+        return debit(player, amount, floor, true);
+    }
+
+    public static ConsumeResult maintain(Player player, double amount) {
+        return debit(player, amount, 0, false);
+    }
+
+    private static ConsumeResult debit(Player player, double amount, double floor, boolean activeCost) {
         if (player == null) return ConsumeResult.UNAVAILABLE;
+        double requested = amount;
+        amount = Philosopher.cost(player, amount, activeCost);
         if (!StaminaRules.canSpend(currentValue(player), amount, floor, isFree(player)))
             return ConsumeResult.NOT_ENOUGH;
+        if (activeCost && !player.level().isClientSide && !isFree(player)) Philosopher.spent(player, requested);
         com.rzy.dealt_force_skills.department.DepartmentConsumables.spent(player,amount);
         // Clients only preview eligibility. Only server action handlers may change stamina.
         if (!player.level().isClientSide && !isFree(player) && amount > 0.0D) {
@@ -116,11 +132,11 @@ public final class StaminaManager {
         state.putDouble("Max", maximum(player));
         state.putDouble("Value", currentValue(player));
         if (player.isAlive() && !player.isSpectator()
-                && StaminaRules.canRecover(player.level().getGameTime(), state.getLong("LastSpend"))) {
+                && Philosopher.canRecover(player, state.getLong("LastSpend"))) {
             int training = SpecialOperationsBaseManager.effectiveLevel(player,
                     SpecialOperationsBaseManager.Facility.TRAINING_CENTER);
             double questBefore=currentValue(player);
-            recover(player, StaminaRules.recoveryPerTick(boostLevel(player), training));
+            recover(player, StaminaRules.recoveryPerTick(boostLevel(player), training) * Philosopher.regen(player));
             com.rzy.dealt_force_skills.department.DepartmentConsumables.recovered(player,currentValue(player)-questBefore);
         }
         if (player.tickCount % 5 == 0) sync(player);

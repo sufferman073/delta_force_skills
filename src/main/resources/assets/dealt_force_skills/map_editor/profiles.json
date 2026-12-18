@@ -26,6 +26,7 @@
     "facingDegrees": 0
   },
   "switch.evac": {
+    "doorDelayTicks": 0,
     "interactMode": "right_click_block",
     "singleUsePerInstance": true,
     "targetBlockOffset": [
@@ -58,6 +59,12 @@
     "conditions": {
       "maxLoadRatio": 0.4
     }
+  },
+  "interact.switch_door": {
+    "interactMode": "right_click_block",
+    "unlockMode": "per_instance",
+    "targetBlockOffset": [0, 0, 0],
+    "switchIds": []
   },
   "interact.paid_door": {
     "interactMode": "right_click_block",

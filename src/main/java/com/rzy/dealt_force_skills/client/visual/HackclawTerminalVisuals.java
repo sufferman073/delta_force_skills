@@ -3,6 +3,8 @@ package com.rzy.dealt_force_skills.client.visual;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
+import com.rzy.dealt_force_skills.character.ModCharacters;
+import com.rzy.dealt_force_skills.character.SkillSlot;
 import com.rzy.dealt_force_skills.client.character.ClientHackclawCoreVisualState;
 import com.rzy.dealt_force_skills.client.renderer.BlockbenchAnimatedModelRenderer;
 import net.minecraft.client.Minecraft;
@@ -56,6 +58,8 @@ public final class HackclawTerminalVisuals {
 
     public static boolean visible(Player player) {
         int phase = ClientHackclawCoreVisualState.phase(player);
+        if (phase == ClientHackclawCoreVisualState.PHASE_NONE || player == Minecraft.getInstance().player
+                && !ClientToolHandMotion.ownsSkill(ModCharacters.HACKCLAW_ID, SkillSlot.CORE)) return false;
         return phase == ClientHackclawCoreVisualState.PHASE_CHANNEL
                 || phase == ClientHackclawCoreVisualState.PHASE_SCAN && ClientHackclawCoreVisualState.round(player) == 0;
     }

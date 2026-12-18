@@ -50,6 +50,7 @@ public final class ClientSkillFeedback {
         if (minecraft.level == null || !data.getString("Dimension").equals(minecraft.level.dimension().location().toString())) return;
         long tick = minecraft.level.getGameTime();
         switch (data.getString("Kind")) {
+            case "raid_constant_light" -> RaidClientLightEngine.enable(minecraft);
             case "raid_exit" -> EXITS.put(data.getString("Id"), new Exit(new Vec3(data.getDouble("X"), data.getDouble("Y"), data.getDouble("Z")),
                     data.getDouble("Radius"), data.getDouble("Height"), data.getBoolean("Round"), tick + data.getLong("Ticks")));
             case "raid_clock" -> { raidEnd = tick + data.getLong("Remaining"); raidClockUntil = tick + 40; }

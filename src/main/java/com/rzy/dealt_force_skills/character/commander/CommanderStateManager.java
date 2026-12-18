@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.commander;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.character.CharacterDefinition;
 import com.rzy.dealt_force_skills.character.CharacterRole;
@@ -60,7 +61,8 @@ public final class CommanderStateManager {
     private static final ResourceLocation MOVEMENT_MODIFIER = ResourceLocation.fromNamespaceAndPath(DealtForceSkillsMod.MODID, "commander_movement");
     private static final ResourceLocation LUCK_MODIFIER = ResourceLocation.fromNamespaceAndPath(DealtForceSkillsMod.MODID, "commander_luck");
     private static final ResourceLocation STEP_HEIGHT_MODIFIER = ResourceLocation.fromNamespaceAndPath(DealtForceSkillsMod.MODID, "commander_step_height");
-    private static final double STEP_HEIGHT_BONUS = 0.5D;
+    private static volatile double STEP_HEIGHT_BONUS = DealtForceConfig.bind("STEP_HEIGHT_BONUS",
+            () -> Math.max(0D, DealtForceConfig.doubleValue("characters.commander.commander_state_manager.step_height_bonus", 0.5D)));
     private static final Set<CharacterRole> INHERITABLE_ROLES = EnumSet.of(
             CharacterRole.ASSAULT, CharacterRole.SUPPORT, CharacterRole.ENGINEER, CharacterRole.RECON);
 

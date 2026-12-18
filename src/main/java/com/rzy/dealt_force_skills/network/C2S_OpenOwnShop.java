@@ -53,7 +53,9 @@ public class C2S_OpenOwnShop implements CustomPacketPayload {
             if (player == null || player.isSpectator()) {
                 return;
             }
-            if (UndeadStateManager.isUndead(player)) {
+            if (com.rzy.dealt_force_skills.character.philosopher.Philosopher.selected(player)) {
+            com.rzy.dealt_force_skills.character.philosopher.Philosopher.open(player);
+        } else if (UndeadStateManager.isUndead(player)) {
                 NetworkHandler.sendToPlayer(new S2C_OpenUndeadShop(
                         UndeadSoulManager.get(player),
                         UndeadStateManager.profession(player).ordinal(),

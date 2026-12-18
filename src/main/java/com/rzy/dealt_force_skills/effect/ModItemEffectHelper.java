@@ -334,6 +334,7 @@ public final class ModItemEffectHelper {
             }
         }
         com.rzy.dealt_force_skills.character.rover.RoverStateManager.refreshSkills(player, fillCharges);
+        com.rzy.dealt_force_skills.character.philosopher.Philosopher.refreshSkills(player);
         com.rzy.dealt_force_skills.character.wildfire.WildfireStateManager.refreshSkills(player, fillCharges);
         com.rzy.dealt_force_skills.character.department.DepartmentOfTransportationStateManager.refreshTrapCharges(player, fillCharges);
         com.rzy.dealt_force_skills.character.saeed.SaeedStateManager.refreshFireAmmo(player, fillCharges);

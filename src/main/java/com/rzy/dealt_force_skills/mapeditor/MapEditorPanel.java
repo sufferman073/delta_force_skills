@@ -23,11 +23,14 @@ public final class MapEditorPanel {
                 .append(" ").append(button("remove", base + "remove " + marker.id())), false);
         if (marker.kind().equals("extract.timed"))
             player.displayClientMessage(Component.translatable(PREFIX + "switch_hint"), false);
+        if (marker.kind().equals("interact.switch_door"))
+            player.displayClientMessage(Component.translatable(PREFIX + "switch_door_hint"), false);
         for (String field : MarkerRules.fields(marker.kind())) {
             if (field.equals("switchId")) continue;
             JsonElement value = marker.config();
             for (String part : field.split("\\.")) value = value != null && value.isJsonObject() ? value.getAsJsonObject().get(part) : null;
             if (field.equals("switchIds")) value = MarkerRules.JSON.toJsonTree(MarkerRules.switchIds(marker.config()));
+            if (field.equals("doorDelayTicks") && value == null) value = MarkerRules.JSON.toJsonTree(0);
             if (field.equals("requiredSwitchCount")) value = MarkerRules.JSON.toJsonTree(MarkerRules.requiredSwitchCount(marker.config()));
             if (value != null && value.isJsonObject()) continue;
             String text = value == null ? "" : value.toString();

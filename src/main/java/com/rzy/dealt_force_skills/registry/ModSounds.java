@@ -17,6 +17,9 @@ public class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(Registries.SOUND_EVENT, DealtForceSkillsMod.MODID);
 
+    public static final Map<String, DeferredHolder<SoundEvent, SoundEvent>> PHILOSOPHER_SOUNDS =
+            com.rzy.dealt_force_skills.character.philosopher.PhilosopherAudio.DURATIONS.keySet().stream().sorted()
+                    .collect(java.util.stream.Collectors.toUnmodifiableMap(id -> id, id -> reg("philosopher_" + id)));
     public static final Map<String, DeferredHolder<SoundEvent, SoundEvent>> LEX_NINJIA_SOUNDS = registerLexNinjiaSounds();
     public static final Map<String, DeferredHolder<SoundEvent, SoundEvent>> GAMBLER_POWER_SOUNDS = registerGamblerPowerSounds();
 

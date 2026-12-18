@@ -128,7 +128,7 @@ public final class RaidAssetService {
         if (phase.equals(SessionPhase.ENTERING.name()) && outcome != SafeBoxRules.Outcome.SERVER_RESTART)
             throw new IllegalStateException("Incomplete entry can only be recovered as an interrupted session");
         CompoundTag profile = RaidPlayerAssets.profile(account);
-        CompoundTag current = (phase.equals(SessionPhase.ENTERING.name()) ? session.getCompound("Entry")
+        CompoundTag current = (outcome == SafeBoxRules.Outcome.SERVER_RESTART ? session.getCompound("Entry")
                 : actual == null ? session.getCompound("Actual") : actual).copy();
         validateActual(server, current);
         List<ItemStack> ordinary = ordinary(server, current);
@@ -172,12 +172,9 @@ public final class RaidAssetService {
         if (!session.getString("Phase").equals(SessionPhase.SETTLING.name())) return false;
         CompoundTag settlement = session.getCompound("Settlement");
         if (SafeBoxRules.Outcome.SERVER_RESTART.name().equals(settlement.getString("Outcome"))) {
-            CompoundTag snapshot = session.getCompound("Actual");
-            if (!snapshot.equals(legacyEnteringSnapshot())) {
-                List<ItemStack> singleLoadout = validateActual(server, snapshot);
-                singleLoadout.removeIf(com.rzy.dealt_force_skills.character.lexninjia.LexNinjiaStateManager::isHandGuardShield);
-                settlement.put("Mail", RaidItemCodec.writeList(server, singleLoadout));
-            }
+            List<ItemStack> entry = validateActual(server, session.getCompound("Entry"));
+            entry.removeIf(com.rzy.dealt_force_skills.character.lexninjia.LexNinjiaStateManager::isHandGuardShield);
+            settlement.put("Mail", RaidItemCodec.writeList(server, entry));
         }
         if (settlement.getString("RestoreStage").equals("CLEARING")) {
             player.closeContainer();
@@ -240,11 +237,6 @@ public final class RaidAssetService {
         for (String key : new String[]{"Inventory", "Curios", "SAFE", "EXTRA"})
             if (!actual.contains(key, Tag.TAG_LIST)) throw new IllegalArgumentException("Incomplete actual loadout: " + key);
         return all(server, actual);
-    }
-    private static CompoundTag legacyEnteringSnapshot() {
-        CompoundTag result = new CompoundTag();
-        for (String key : new String[]{"Inventory", "Curios", "SAFE", "EXTRA"}) result.put(key, new ListTag());
-        return result;
     }
     private static List<ItemStack> ordinary(MinecraftServer server, CompoundTag actual) {
         List<ItemStack> items = new ArrayList<>();

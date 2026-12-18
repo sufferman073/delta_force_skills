@@ -17,6 +17,7 @@ public final class DealtForceMixinConfigPlugin implements IMixinConfigPlugin {
     private static final String TACZ_MOD_ID = "tacz";
     private static final String TACZ_MIXIN_PREFIX = "com.rzy.dealt_force_skills.mixin.tacz.";
 
+    private boolean raidLight;
     private boolean pmmoLoaded;
     private boolean maidLoaded;
     private boolean taczLoaded;
@@ -26,6 +27,9 @@ public final class DealtForceMixinConfigPlugin implements IMixinConfigPlugin {
     public void onLoad(String mixinPackage) {
         LoadingModList loadingMods = FMLLoader.getLoadingModList();
         pointblankLoaded = loadingMods != null && loadingMods.getModFileById("pointblank") != null;
+        raidLight = Boolean.parseBoolean(System.getProperty("dfs.raid.constantLight", "true")) && loadingMods != null
+                && java.util.stream.Stream.of("moonrise", "phosphor")
+                    .noneMatch(id -> loadingMods.getModFileById(id) != null);
         maidLoaded = loadingMods != null && loadingMods.getModFileById("touhou_little_maid") != null;
         pmmoLoaded = loadingMods != null && loadingMods.getModFileById(PMMO_MOD_ID) != null;
         taczLoaded = loadingMods != null && loadingMods.getModFileById(TACZ_MOD_ID) != null;
@@ -42,6 +46,7 @@ public final class DealtForceMixinConfigPlugin implements IMixinConfigPlugin {
         if (mixinClassName.startsWith(TACZ_MIXIN_PREFIX)) {
             return taczLoaded;
         }
+        if (mixinClassName.endsWith(".RaidLightFactoryMixin") || mixinClassName.endsWith(".RaidLightStorageMixin")) return raidLight;
         if (mixinClassName.contains(".TouhouMaid")) return maidLoaded;
         if (!PMMO_MIXIN.equals(mixinClassName)) {
             return true;

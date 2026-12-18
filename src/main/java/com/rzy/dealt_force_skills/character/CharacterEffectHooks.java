@@ -29,10 +29,12 @@ public final class CharacterEffectHooks {
     }
 
     public static void onCharacterSelected(ServerPlayer player, CharacterDefinition character) {
+        if (ModCharacters.PHILOSOPHER_ID.equals(character.id())) com.rzy.dealt_force_skills.character.philosopher.Philosopher.onSelected(player);
         player.addEffect(new MobEffectInstance(ModEffects.CHARACTER_FRAMEWORK, com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.character_effect_hooks.effect.character_framework.0.duration_ticks", 40), com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.character_effect_hooks.effect.character_framework.0.amplifier", 0), false, false, false));
     }
 
     public static void onCharacterDeselected(ServerPlayer player, CharacterDefinition character) {
+        if (ModCharacters.PHILOSOPHER_ID.equals(character.id())) com.rzy.dealt_force_skills.character.philosopher.Philosopher.deselect(player);
         if (ModCharacters.WILDFIRE_ID.equals(character.id())) com.rzy.dealt_force_skills.character.wildfire.WildfireStateManager.clear(player);
         if (ModCharacters.ROVER_ID.equals(character.id())) com.rzy.dealt_force_skills.character.rover.RoverStateManager.cleanup(player);
         if (ModCharacters.SINEVA_ID.equals(character.id())) {

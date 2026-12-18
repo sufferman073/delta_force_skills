@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -23,6 +24,37 @@ public final class GenericSkillHudOverlay {
     private static final int GAP = 4;
 
     private GenericSkillHudOverlay() {
+    }
+
+    private record SkillRow(int slotX, int visualX, int top) {}
+
+    private static SkillRow philosopherRow(GuiGraphics graphics) {
+        int anchor = ClientHudLayout.x(8);
+        int top = ClientHudLayout.y(Math.max(8, graphics.guiHeight() - 68));
+        float scale = ClientHudLayout.buttonScale();
+        int rowWidth = (int)Math.ceil((3 * (SLOT + GAP) + (SLOT - 18) * 0.75F + 1) * scale);
+        int leftLimit = graphics.guiWidth() / 2 - 95;
+        if (top + SLOT > graphics.guiHeight() - 52 && anchor < graphics.guiWidth() / 2 + 95
+                && anchor + rowWidth > leftLimit) {
+            if (leftLimit - rowWidth >= 2) {
+                int shift = (int)Math.ceil((anchor + rowWidth - leftLimit) / scale);
+                return new SkillRow(anchor - shift, Math.round(anchor - shift * scale), top);
+            }
+            top = graphics.guiHeight() - 52 - SLOT;
+        }
+        return new SkillRow(anchor, anchor, top);
+    }
+
+    @SubscribeEvent
+    public static void reservePhilosopherHud(CustomizeGuiOverlayEvent.Chat event) {
+        Minecraft game = Minecraft.getInstance();
+        if (game.player == null || game.options.hideGui || game.screen instanceof net.minecraft.client.gui.screens.ChatScreen
+                || !ModCharacters.PHILOSOPHER_ID.equals(ClientCharacterSelectionState.displayedCharacterId())
+                || PhilosopherClient.snapshot().isEmpty()) return;
+        var graphics = event.getGuiGraphics();
+        var row = philosopherRow(graphics);
+        event.setPosY(PhilosopherGuide.chatBottom(graphics, event.getPosX(), event.getPosY(),
+                row.visualX, row.top, SLOT));
     }
 
     @SubscribeEvent
@@ -49,8 +81,9 @@ public final class GenericSkillHudOverlay {
         GuiGraphics graphics = event.getGuiGraphics();
         Font font = minecraft.font;
 
-        int x = ClientHudLayout.x(8);
-        int y = ClientHudLayout.y(Math.max(8, graphics.guiHeight() - 68));
+        SkillRow row = ModCharacters.PHILOSOPHER_ID.equals(character.id()) ? philosopherRow(graphics) : null;
+        int x = row == null ? ClientHudLayout.x(8) : row.slotX;
+        int y = row == null ? ClientHudLayout.y(Math.max(8, graphics.guiHeight() - 68)) : row.top;
 
         drawSlotIfPresent(graphics, font, character, SkillSlot.CORE, x, y,
                 0xFF67D6FF, KeybindRegister.CORE_SKILL);
@@ -58,6 +91,10 @@ public final class GenericSkillHudOverlay {
                 0xFFFFC857, KeybindRegister.ACTIVE_SKILL_2);
         drawSlotIfPresent(graphics, font, character, SkillSlot.ACTIVE_1, x + (SLOT + GAP) * 2, y,
                 0xFF8EE36A, KeybindRegister.ACTIVE_SKILL_1);
+        if (row != null) {
+            PhilosopherClient.render(graphics, row.visualX, y, SLOT);
+            return;
+        }
         if(ModCharacters.WILDFIRE_ID.equals(character.id()))WildfireClient.renderToolHud(graphics);
     }
 

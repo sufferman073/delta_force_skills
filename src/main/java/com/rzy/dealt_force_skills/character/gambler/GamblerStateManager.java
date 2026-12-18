@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.gambler;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
 import com.rzy.dealt_force_skills.character.ModCharacters;
@@ -50,20 +51,27 @@ import java.util.Optional;
 import java.util.Random;
 
 public final class GamblerStateManager {
-    public static final int MAX_SHIELD = 100;
+    public static volatile int MAX_SHIELD = DealtForceConfig.bind("MAX_SHIELD",
+            () -> Math.max(1, Math.min(10000, DealtForceConfig.intValue("characters.gambler.gambler_state_manager.max_shield", 100))));
     public static volatile int ACTIVE1_COOLDOWN_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("ACTIVE1_COOLDOWN_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.gambler.gambler_state_manager.active1_cooldown_ticks", 1600));
     public static volatile int ACTIVE2_COOLDOWN_TICKS = com.rzy.dealt_force_skills.config.DealtForceConfig.bind("ACTIVE2_COOLDOWN_TICKS", () -> com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.gambler.gambler_state_manager.active2_cooldown_ticks", 2400));
-    public static final int ACTIVE2_MAX_DRAWS = 8;
+    public static volatile int ACTIVE2_MAX_DRAWS = DealtForceConfig.bind("ACTIVE2_MAX_DRAWS",
+            () -> Math.max(1, Math.min(10000, DealtForceConfig.intValue("characters.gambler.gambler_state_manager.active2_max_draws", 8))));
     public static final int ACTIVE2_IDLE_TICKS = 30 * 20;
     public static final int ACTIVE2_BGM_IDLE_TICKS = 5 * 20;
-    public static final int CORE_DRAW_INTERVAL_TICKS = 20;
-    public static final int JACKPOT_TICKS = 195 * 20;
-    public static final int JACKPOT_LUCK_TICKS = 205 * 20;
-    public static final int INVULNERABLE_TICKS = 40;
+    public static volatile int CORE_DRAW_INTERVAL_TICKS = DealtForceConfig.bind("CORE_DRAW_INTERVAL_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.gambler.gambler_state_manager.core_draw_interval_ticks", 20))));
+    public static volatile int JACKPOT_TICKS = DealtForceConfig.bind("JACKPOT_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.gambler.gambler_state_manager.jackpot_ticks", 195 * 20))));
+    public static volatile int JACKPOT_LUCK_TICKS = DealtForceConfig.bind("JACKPOT_LUCK_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.gambler.gambler_state_manager.jackpot_luck_ticks", 205 * 20))));
+    public static volatile int INVULNERABLE_TICKS = DealtForceConfig.bind("INVULNERABLE_TICKS",
+            () -> Math.max(1, Math.min(72000, DealtForceConfig.intValue("characters.gambler.gambler_state_manager.invulnerable_ticks", 40))));
     private static final int ARENA_BGM_REPLAY_TICKS = 111 * 20;
     private static final double HAKKO_BGM_RADIUS = 64.0D;
     private static final double ARENA_BGM_RADIUS = 96.0D;
-    private static final double POWER_TARGET_RANGE = 90.0D;
+    private static volatile double POWER_TARGET_RANGE = DealtForceConfig.bind("POWER_TARGET_RANGE",
+            () -> Math.max(0D, Math.min(128D, DealtForceConfig.doubleValue("characters.gambler.gambler_state_manager.power_target_range", 90.0D))));
 
     private static final String FORGE_PLAYER_PERSISTED_TAG = "PlayerPersisted";
     private static final String ROOT_TAG = DealtForceSkillsMod.MODID + ".gambler";

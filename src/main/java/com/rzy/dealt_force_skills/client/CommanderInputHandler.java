@@ -6,7 +6,6 @@ import com.rzy.dealt_force_skills.character.commander.CommanderSupport;
 import com.rzy.dealt_force_skills.client.character.ClientCharacterSelectionState;
 import com.rzy.dealt_force_skills.network.C2S_OpenCommanderScreen;
 import com.rzy.dealt_force_skills.network.C2S_OpenSelectionOrShop;
-import com.rzy.dealt_force_skills.network.C2S_UseCharacterSkill;
 import com.rzy.dealt_force_skills.network.NetworkHandler;
 import com.rzy.dealt_force_skills.registry.ModSounds;
 import mccfk.DeltaForce.java.client.screen.DFGUI_MAIN;
@@ -78,9 +77,7 @@ public final class CommanderInputHandler {
         KeyMapping core = KeybindRegister.CORE_SKILL;
         while (core != null && core.consumeClick()) {
             if (minecraft.screen == null) {
-                NetworkHandler.sendToServer(new C2S_UseCharacterSkill(
-                        com.rzy.dealt_force_skills.character.SkillSlot.CORE,
-                        minecraft.player.isShiftKeyDown()));
+                ClientCharacterSelectionState.sendSkillRequest(SkillSlot.CORE, minecraft.player.isShiftKeyDown());
             }
         }
     }
@@ -150,7 +147,7 @@ public final class CommanderInputHandler {
         }
         while (key.consumeClick()) {
             if (minecraft.screen == null) {
-                NetworkHandler.sendToServer(new C2S_UseCharacterSkill(slot, minecraft.player.isShiftKeyDown()));
+                ClientCharacterSelectionState.sendSkillRequest(slot, minecraft.player.isShiftKeyDown());
             }
         }
     }

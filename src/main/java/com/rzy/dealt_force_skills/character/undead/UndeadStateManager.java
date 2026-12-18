@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.undead;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.motion.TacticalMotion;
 import com.rzy.dealt_force_skills.motion.TacticalMotionSync;
 
@@ -50,6 +51,8 @@ import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 
 public final class UndeadStateManager {
+    private static volatile double KNIGHT_CHARGE_SPEED = DealtForceConfig.bind("KNIGHT_CHARGE_SPEED",
+            () -> Math.max(0D, Math.min(8D, DealtForceConfig.doubleValue("characters.undead.knight_charge.knight_charge_speed", 1.25D))));
     public static float baseMaxEnergy() {
         return com.rzy.dealt_force_skills.config.DealtForceConfig.floatValue("characters.undead.undead_state_manager.base_max_energy", 100.0F);
     }
@@ -906,7 +909,7 @@ public final class UndeadStateManager {
         if (horizontal.lengthSqr() < 1.0E-5D) {
             horizontal = new Vec3(0.0D, 0.0D, 1.0D);
         }
-        player.setDeltaMovement(horizontal.normalize().scale(1.25D).add(0.0D, 0.05D, 0.0D));
+        player.setDeltaMovement(horizontal.normalize().scale(KNIGHT_CHARGE_SPEED).add(0.0D, 0.05D, 0.0D));
         player.hurtMarked = true;
         List<LivingEntity> hits = player.serverLevel().getEntitiesOfClass(
                 LivingEntity.class,

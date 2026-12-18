@@ -20,7 +20,7 @@ public class NetworkHandler {
 
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(DealtForceSkillsMod.MODID).versioned("77");
+        PayloadRegistrar registrar = event.registrar(DealtForceSkillsMod.MODID).versioned("79");
         registrar.playToServer(C2S_HomeAction.TYPE, C2S_HomeAction.STREAM_CODEC, C2S_HomeAction::handle);
         registrar.playToClient(S2C_HomeSnapshot.TYPE, S2C_HomeSnapshot.STREAM_CODEC, S2C_HomeSnapshot::handle);
         registrar.playToClient(S2C_HomeDimension.TYPE, S2C_HomeDimension.STREAM_CODEC, S2C_HomeDimension::handle);
@@ -53,6 +53,8 @@ public class NetworkHandler {
         // === C2S (Client to Server) ===
         registrar.playToServer(C2S_SelectCharacter.TYPE, C2S_SelectCharacter.STREAM_CODEC, C2S_SelectCharacter::handle);
         registrar.playToServer(C2S_OpenSelectionOrShop.TYPE, C2S_OpenSelectionOrShop.STREAM_CODEC, C2S_OpenSelectionOrShop::handle);
+        registrar.playToServer(C2S_PhilosopherInput.TYPE, C2S_PhilosopherInput.STREAM_CODEC, C2S_PhilosopherInput::handle);
+        registrar.playToClient(S2C_PhilosopherState.TYPE, S2C_PhilosopherState.STREAM_CODEC, S2C_PhilosopherState::handle);
         registrar.playToServer(C2S_OpenOwnShop.TYPE, C2S_OpenOwnShop.STREAM_CODEC, C2S_OpenOwnShop::handle);
         registrar.playToServer(C2S_StartPageAction.TYPE, C2S_StartPageAction.STREAM_CODEC, C2S_StartPageAction::handle);
         registrar.playToServer(C2S_SpecialOperationsBaseAction.TYPE, C2S_SpecialOperationsBaseAction.STREAM_CODEC, C2S_SpecialOperationsBaseAction::handle);

@@ -16,6 +16,7 @@ public final class ClientSinevaRenderState {
     public static void sync(int entityId, boolean sineva, boolean bombSuitActive, boolean shieldDeployed, boolean viewportBroken) {
         if (!sineva) {
             STATES.remove(entityId);
+            com.rzy.dealt_force_skills.client.visual.ClientSinevaVisualState.clear(entityId);
             return;
         }
         STATES.put(entityId, new State(bombSuitActive, shieldDeployed, viewportBroken));
@@ -31,6 +32,7 @@ public final class ClientSinevaRenderState {
 
     public static void reset() {
         STATES.clear();
+        com.rzy.dealt_force_skills.client.visual.ClientSinevaVisualState.reset();
     }
 
     public static boolean isSineva(LivingEntity entity) { return entity != null && STATES.containsKey(entity.getId()); }

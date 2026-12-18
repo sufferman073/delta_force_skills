@@ -48,6 +48,13 @@ record SkillIconState(int charges, int rechargeTicks, int durationTicks, boolean
 
     static SkillIconState resolve(String key, int cooldown) {
         return switch (key) {
+            case "philosopher.skill.grip" -> single(PhilosopherClient.snapshot().getInt("gripCd"), PhilosopherClient.snapshot().getBoolean("grip"), 0);
+            case "philosopher.skill.exert" -> single(PhilosopherClient.snapshot().getInt("exertCd"), PhilosopherClient.snapshot().getBoolean("force"), 0);
+            case "philosopher.skill.release" -> {
+                var state = PhilosopherClient.snapshot();
+                yield state.contains("nextAction") ? single(0, true, 0)
+                        : single(state.getInt("coreCd"), state.getInt("release") > 0, state.getInt("release"));
+            }
             case "catdad.skill.spine_block" -> charged(ClientCatDadHudState.blockCharges(), ClientCatDadHudState.blockRechargeTicks(), ClientCatDadHudState.blockWindowTicks()>0, ClientCatDadHudState.blockWindowTicks());
             case "catdad.skill.triple_hiss" -> single(cooldown, ClientCatDadHudState.hissStage()>0, ClientCatDadHudState.hissTimerTicks());
             case "chamber.skill.headhunter" -> single(cooldown, ClientChamberHudState.equippedGun().name().equals("HEADHUNTER"), 0);

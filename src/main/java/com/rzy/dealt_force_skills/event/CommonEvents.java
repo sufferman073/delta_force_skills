@@ -4468,13 +4468,14 @@ public class CommonEvents {
       if (!isEventCancelable(event)) {
          return false;
       } else {
-         if (taczEventEntity(event) instanceof ServerPlayer player && LexNinjiaStateManager.isLexNinjia(player)) {
+         if (taczEventEntity(event) instanceof ServerPlayer player && (LexNinjiaStateManager.isLexNinjia(player) || com.rzy.dealt_force_skills.character.philosopher.Philosopher.selected(player))) {
             cancelEvent(event);
             if ("com.tacz.guns.api.event.common.GunReloadEvent".equals(event.getClass().getName())) {
                cancelOptionalTaczReload(player);
             }
 
-            player.displayClientMessage(Component.translatable("message.dealt_force_skills.lex_ninjia.tacz_forbidden"), true);
+            player.displayClientMessage(Component.translatable(com.rzy.dealt_force_skills.character.philosopher.Philosopher.selected(player)
+                    ? "message.dealt_force_skills.philosopher.tacz_forbidden" : "message.dealt_force_skills.lex_ninjia.tacz_forbidden"), true);
             return true;
          }
 

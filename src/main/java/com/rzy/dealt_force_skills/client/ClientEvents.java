@@ -479,6 +479,7 @@ public class ClientEvents {
         WildfireClient.tick(mc);
         ClientHeldToolVisualState.tick(mc);
         ClientLunaBowVisualState.tick(mc);
+        PhilosopherClient.updateVisuals(mc);
         if (mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()) ClientHeldPrepInput.tick(mc);
         if (mc.player == null || mc.level == null) {
             forcedCharacterSpinActive = false;
@@ -562,6 +563,7 @@ public class ClientEvents {
         NikaidouHiroInputHandler.tick(mc);
         DepartmentInputHandler.tick(mc);
         UndeadInputHandler.tick(mc);
+        PhilosopherClient.tick(mc);
         LexNinjiaInputHandler.tick(mc);
         GamblerInputHandler.tick(mc);
         MorseInputHandler.tick(mc);
@@ -646,7 +648,7 @@ public class ClientEvents {
             }
         }
 
-        if (WildfireClient.selected() || UndeadInputHandler.ownsSkillKeys() || LexNinjiaInputHandler.ownsSkillKeys()
+        if (PhilosopherClient.selected() || WildfireClient.selected() || UndeadInputHandler.ownsSkillKeys() || LexNinjiaInputHandler.ownsSkillKeys()
                 || RoverClient.ownsCoreSkill() || DWolfInputHandler.ownsCoreSkill() || StingerInputHandler.ownsCoreSkill()
                 || NoxInputHandler.ownsCoreSkill() || ManbaInputHandler.ownsCoreSkill()
                 || CorpsInputHandler.ownsCoreSkill()

@@ -29,6 +29,10 @@ public final class RaidInstances {
     private static final String ENTITY_INSTANCE = "dfs_preview_instance";
     private static final Map<MinecraftServer, Map<UUID, RaidMapPlacement>> JOBS = new WeakHashMap<>();
     private static final Set<UUID> TRAVELLING = new HashSet<>();
+    private static final long PLACEMENT_BUDGET_NANOS = 16_000_000L;
+    /** Placement start markers, {nanoTime, gameTick}, used only for the load-timing log. */
+    private static final Map<UUID, long[]> TIMING = new HashMap<>();
+    private static int placementRotation;
     private RaidInstances() { }
 
     public static int placementPercent(MinecraftServer server, UUID id) {
@@ -49,6 +53,21 @@ public final class RaidInstances {
     private static void persist(MinecraftServer server) {
         RaidInstanceData.get(server).setDirty();
         server.overworld().getDataStorage().save();
+    }
+    /**
+     * One log line per finished placement so two builds can be compared by numbers:
+     * total wall time, ticks spent, and per-chunk cost. Keep this identical in every build.
+     */
+    private static void reportPlacementTiming(ServerLevel level, Instance instance, RaidMapPlacement job) {
+        long[] start = TIMING.remove(instance.id);
+        if (start == null) return;
+        long nanos = System.nanoTime() - start[0];
+        long ticks = level.getGameTime() - start[1];
+        int chunks = Math.max(1, job.totalChunks());
+        LOGGER.info("Raid map placement {} map={} action={} chunks={} ticks={} wallMs={} msPerChunk={} {}",
+                instance.id, instance.mapId, instance.phase, job.totalChunks(), ticks,
+                String.format(Locale.ROOT, "%.1f", nanos / 1_000_000.0D),
+                String.format(Locale.ROOT, "%.2f", nanos / 1_000_000.0D / chunks), job.timings());
     }
     public static Instance create(MinecraftServer server, String mapId) {
         ServerLevel level = server.getLevel(DIMENSION);
@@ -141,7 +160,8 @@ public final class RaidInstances {
         require(instance != null, "未知地图预览实例");
         if (instance.phase == Phase.CLOSED) return;
         require(RaidMatches.cleanupAllowed(server, id), "请先完成本局结算与退场");
-        RaidMapPlacement old = jobs(server).remove(id); if (old != null) old.cancel();
+        RaidMapPlacement old = jobs(server).get(id); if (old != null) old.cancel();
+        TIMING.remove(id);
         instance.phase = Phase.RECYCLING; instance.error = ""; persist(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             Visit visit = RaidInstanceData.get(server).visit(player.getUUID());
@@ -151,16 +171,9 @@ public final class RaidInstances {
     }
     public static void starting(MinecraftServer server) {
         Map<UUID, RaidMapPlacement> old = JOBS.remove(server);
-        if (old != null) old.values().forEach(RaidMapPlacement::cancel);
+        if (old != null) old.values().forEach(RaidMapPlacement::abort);
+        TIMING.clear(); placementRotation = 0;
         RaidInstanceData data = RaidInstanceData.get(server);
-        ServerLevel level = server.getLevel(DIMENSION);
-        if (level != null) for (long packed : level.getForcedChunks().toLongArray()) {
-            net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(packed);
-            boolean owned = data.instances().stream().anyMatch(instance -> instance.phase != Phase.CLOSED
-                    && chunk.x >= (instance.origin().getX() >> 4) && chunk.x < ((instance.origin().getX() + instance.sizeX) >> 4)
-                    && chunk.z >= (instance.origin().getZ() >> 4) && chunk.z < ((instance.origin().getZ() + instance.sizeZ) >> 4));
-            if (owned) level.setChunkForced(chunk.x, chunk.z, false);
-        }
         for (Instance instance : data.instances()) if (instance.phase != Phase.CLOSED) {
             instance.phase = Phase.RECYCLING; instance.error = "";
             LOGGER.info("Recovering unfinished map preview {} by restoring visitors and cleaning slot {}", instance.id, instance.slot);
@@ -171,7 +184,8 @@ public final class RaidInstances {
     public static void stopping(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) if (visiting(player)) leave(player);
         Map<UUID, RaidMapPlacement> old = JOBS.remove(server);
-        if (old != null) old.values().forEach(RaidMapPlacement::cancel);
+        if (old != null) old.values().forEach(RaidMapPlacement::abort);
+        TIMING.clear(); placementRotation = 0;
         persist(server);
     }
     public static void loggedOut(ServerPlayer player) {
@@ -213,23 +227,46 @@ public final class RaidInstances {
                 transfer(player, level, arrival(instance), player.getYRot(), player.getXRot());
         }
         if (level == null) return;
+        List<Instance> placementInstances = new ArrayList<>();
         for (Instance instance : data.instances()) {
+            if (jobs(server).containsKey(instance.id) || (instance.phase == Phase.PREPARING || instance.phase == Phase.RECYCLING) && instance.error.isEmpty())
+                placementInstances.add(instance);
+        }
+        long deadline = System.nanoTime() + PLACEMENT_BUDGET_NANOS;
+        int first = placementInstances.isEmpty() ? 0 : Math.floorMod(placementRotation, placementInstances.size());
+        if (!placementInstances.isEmpty()) placementRotation = (first + 1) % placementInstances.size();
+        for (int offset = 0; offset < placementInstances.size(); offset++) {
+            Instance instance = placementInstances.get((first + offset) % placementInstances.size());
+            RaidMapPlacement existing = jobs(server).get(instance.id);
+            if (existing != null && existing.cancelled()) {
+                if (existing.tick(deadline)) jobs(server).remove(instance.id, existing);
+                continue;
+            }
             if (instance.phase != Phase.PREPARING && instance.phase != Phase.RECYCLING || !instance.error.isEmpty()) continue;
             if (instance.phase == Phase.RECYCLING && !RaidMatches.cleanupAllowed(server, instance.id)) continue;
             try {
-                RaidMapPlacement job = jobs(server).computeIfAbsent(instance.id, ignored -> new RaidMapPlacement(level,
-                        RaidTemplate.load(instance.mapId), instance.origin(), instance.phase == Phase.RECYCLING));
-                boolean complete = job.tick();
+                RaidMapPlacement job = jobs(server).computeIfAbsent(instance.id, ignored -> {
+                    TIMING.put(instance.id, new long[]{System.nanoTime(), level.getGameTime()});
+                    return new RaidMapPlacement(level, RaidTemplate.load(instance.mapId), instance.origin(), instance.phase == Phase.RECYCLING);
+                });
+                boolean complete = job.tick(deadline);
                 if (job.error() != null) throw new IllegalStateException(job.error());
+                if (job.cancelled()) {
+                    if (complete) jobs(server).remove(instance.id, job);
+                    continue;
+                }
                 if (complete) {
                     RaidCables.restore(level, instance, instance.phase == Phase.RECYCLING);
-                    jobs(server).remove(instance.id); job.cancel();
+                    jobs(server).remove(instance.id, job);
                     instance.phase = instance.phase == Phase.PREPARING ? Phase.READY : Phase.CLOSED;
                     persist(server);
                     LOGGER.info("Raid map preview {} now {}", instance.id, instance.phase);
+                    reportPlacementTiming(level, instance, job);
                 }
             } catch (RuntimeException failure) {
-                RaidMapPlacement job = jobs(server).remove(instance.id); if (job != null) job.cancel();
+                RaidMapPlacement job = jobs(server).get(instance.id);
+                if (job != null) { job.cancel(); if (job.drained()) jobs(server).remove(instance.id, job); }
+                TIMING.remove(instance.id);
                 instance.error = failure.getClass().getSimpleName() + ": " + failure.getMessage(); persist(server);
                 LOGGER.error("Map preview {} failed; slot {} remains reserved", instance.id, instance.slot, failure);
             }

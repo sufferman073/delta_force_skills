@@ -1,6 +1,9 @@
 package com.rzy.dealt_force_skills.client.visual;
 
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
+import com.rzy.dealt_force_skills.character.ModCharacters;
+import com.rzy.dealt_force_skills.character.SkillSlot;
+import com.rzy.dealt_force_skills.character.commander.CommanderSkillChoice;
 import com.rzy.dealt_force_skills.client.DWolfInputHandler;
 import com.rzy.dealt_force_skills.client.RoverClient;
 import com.rzy.dealt_force_skills.client.WildfireClient;
@@ -30,7 +33,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class ClientToolHandMotion {
     private ClientToolHandMotion() {}
     private record Pulse(ToolHandCue cue, int tick) {}
-    private static final Map<Player,Pulse> RELEASES = new WeakHashMap<>();
+    private record Release(ToolHandCue cue, int tick, boolean quick) {}
+    private static final Map<Player,Release> RELEASES = new WeakHashMap<>();
+    private static final Map<Player,Pulse> QUICK_USES = new WeakHashMap<>();
+    private static final int QUICK_USE_TICKS = 12;
     private static final Map<Player,Pulse> DRAWS = new WeakHashMap<>();
     private static final ClientToolReleaseAction.Action[] ACTIONS = ClientToolReleaseAction.Action.values();
     record Frame(ToolHandCue cue, float draw, float wind, float release, String clip, float seconds) {
@@ -56,8 +62,22 @@ public final class ClientToolHandMotion {
 
     public static void acceptRelease(int entityId, ToolHandCue cue) {
         var level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(entityId) instanceof Player player)
-            RELEASES.put(player,new Pulse(cue,player.tickCount));
+        if (level == null || !(level.getEntity(entityId) instanceof Player player)) return;
+        Pulse request = QUICK_USES.get(player);
+        boolean quick = request != null && request.cue == cue && player.tickCount >= request.tick
+                && player.tickCount - request.tick <= QUICK_USE_TICKS;
+        if (quick) QUICK_USES.remove(player);
+        RELEASES.put(player, new Release(cue, player.tickCount, quick));
+    }
+
+    public static void clearLocal() {
+        var player = Minecraft.getInstance().player;
+        QUICK_USES.clear();
+        RELEASES.remove(player);
+        DRAWS.remove(player);
+        prep = null;
+        ClientToolModelAnimationState.resetAll();
+        ClientVyronToolAnimationState.reset();
     }
 
     private static ToolHandCue localHeld() {
@@ -147,6 +167,48 @@ public final class ClientToolHandMotion {
         return null;
     }
 
+    static boolean ownsSkill(String character, SkillSlot slot) {
+        return ClientCharacterSelectionState.isSelectedCharacter(character) || ClientCommanderState.handlesSkill(character, slot);
+    }
+
+    public static void noteSkillUse(SkillSlot slot, boolean alternate) {
+        String source = ClientCharacterSelectionState.selectedCharacterId();
+        if (ClientCommanderState.shouldRender()) {
+            source = switch (slot) {
+                case ACTIVE_1 -> ClientCommanderState.source(CommanderSkillChoice.ACTIVE_1);
+                case ACTIVE_2 -> ClientCommanderState.source(CommanderSkillChoice.ACTIVE_2);
+                case CORE -> ClientCommanderState.source(alternate ? CommanderSkillChoice.CORE_2 : CommanderSkillChoice.CORE_1);
+                default -> "";
+            };
+        }
+        noteSkillUse(source, slot);
+    }
+
+    public static void noteSkillUse(String source, SkillSlot slot) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        ToolHandCue cue = switch (source) {
+            case ModCharacters.N_TWO_ID -> slot == SkillSlot.ACTIVE_1 ? N_TWO_TRACKER : null;
+            case ModCharacters.SHEPHERD_ID -> slot == SkillSlot.CORE ? SHEPHERD_DRONE : null;
+            case ModCharacters.VLINDER_ID -> slot == SkillSlot.CORE ? VLINDER_DEFENSE : slot == SkillSlot.ACTIVE_2 ? VLINDER_ROUND : null;
+            case ModCharacters.ROVER_ID -> slot == SkillSlot.ACTIVE_1 ? ROVER_IRRITANT_SMOKE : null;
+            case ModCharacters.WILDFIRE_ID -> slot == SkillSlot.ACTIVE_2 ? WILDFIRE_HE : null;
+            case ModCharacters.TEMPEST_ID -> slot == SkillSlot.ACTIVE_2 ? TEMPEST_WALL_DRILL_STINGER : null;
+            case ModCharacters.SINEVA_ID -> slot == SkillSlot.ACTIVE_1 ? SINEVA_WIRE : slot == SkillSlot.ACTIVE_2 ? SINEVA_HOOK : null;
+            case ModCharacters.D_WOLF_ID -> slot == SkillSlot.ACTIVE_2 ? D_WOLF_SMOKE : null;
+            case ModCharacters.VYRON_ID -> slot == SkillSlot.ACTIVE_2 ? VYRON_MAGNETIC_BOMB : null;
+            case ModCharacters.NOX_ID -> slot == SkillSlot.ACTIVE_2 ? NOX_FLASH_GRENADE : null;
+            case ModCharacters.MORSE_ID -> slot == SkillSlot.ACTIVE_2 ? MORSE_FLASH_GRENADE : null;
+            case ModCharacters.HACKCLAW_ID -> slot == SkillSlot.ACTIVE_1 ? HACKCLAW_HACKING_KNIFE : slot == SkillSlot.ACTIVE_2 ? HACKCLAW_FLASH_DRONE : null;
+            case ModCharacters.STINGER_ID -> slot == SkillSlot.ACTIVE_1 ? STINGER_SMOKE_GRENADE : slot == SkillSlot.ACTIVE_2 ? STINGER_SMOKE_DRONE : null;
+            case ModCharacters.TOXIK_ID -> slot == SkillSlot.ACTIVE_2 ? TOXIK_TEAR_GAS : null;
+            case ModCharacters.RAPTOR_ID -> slot == SkillSlot.ACTIVE_2 ? RAPTOR_PULSE_GRENADE : null;
+            default -> null;
+        };
+        if (cue == null) QUICK_USES.remove(player);
+        else QUICK_USES.put(player, new Pulse(cue, player.tickCount));
+    }
+
     static boolean commandOwnsHands(Player player) {
         return ClientHeldToolVisualState.commandActive(player) || player == Minecraft.getInstance().player
                 && ClientSaeedHudState.shouldRender() && ClientSaeedHudState.commandVisualTicks() > 0;
@@ -161,16 +223,17 @@ public final class ClientToolHandMotion {
         boolean local = player == Minecraft.getInstance().player;
         if (local && (UluruMissileController.isControlling() || ClientSinevaRenderState.isShieldDeployed(player))) return null;
         if (player.hasEffect(com.rzy.dealt_force_skills.registry.ModEffects.NOX_STEALTH) || player.hasEffect(com.rzy.dealt_force_skills.registry.ModEffects.UNDEAD_TRUE_INVISIBILITY) || player.hasEffect(com.rzy.dealt_force_skills.registry.ModEffects.DEPARTMENT_CONCEALMENT)) return null;
-        Pulse pulse = RELEASES.get(player);
+        Release pulse = RELEASES.get(player);
         float release = pulse == null ? -1 : (player.tickCount - pulse.tick + partial) / 9F;
         if (release >= 1 || release < 0) { pulse = null; release = -1; }
-        ToolHandCue cue = pulse == null ? null : pulse.cue;
+        ToolHandCue equipped = local ? localHeld() : null;
+        ToolHandCue cue = null;
         String clip = null;
         float seconds = (player.tickCount + partial) / 20F, wind = 0;
         HeldToolVisual held = ClientHeldToolVisualState.visual(player);
-        if (cue == null && local) {
+        if (local) {
             for (var action : ACTIONS) if (ClientToolReleaseAction.isActive(action)) {
-                cue = switch (action) {
+                ToolHandCue actionCue = switch (action) {
                     case HACKCLAW_KNIFE -> HACKCLAW_HACKING_KNIFE;
                     case HACKCLAW_FLASH_DRONE -> HACKCLAW_FLASH_DRONE;
                     case NOX_FLASH_GRENADE -> NOX_FLASH_GRENADE;
@@ -184,28 +247,39 @@ public final class ClientToolHandMotion {
                     case TOXIK_FIREFLY -> TOXIK_FIREFLY_SWARM;
                     case RAPTOR_PULSE_GRENADE -> RAPTOR_PULSE_GRENADE;
                 };
+                if (equipped != null && equipped != actionCue) continue;
+                cue = actionCue;
                 var active = ClientToolReleaseAction.frame(action,action.animation(),0);
                 clip = active.animation(); seconds = active.seconds(); wind = Mth.clamp(seconds / action.fallbackLength(),0,1);
                 break;
             }
         }
-        if (cue == null && local && prep != null && ClientToolModelAnimationState.isActive(prep.key)) {
+        if (cue == null && local && prep != null && (equipped == null || equipped == prep.cue)
+                && ClientToolModelAnimationState.isActive(prep.key)) {
             cue = prep.cue;
             var active = ClientToolModelAnimationState.frame(prep.key,prep.model,null,0);
             clip = active.animation(); seconds = active.seconds(); wind = smooth(seconds/.65F);
         }
         if (cue == null && HackclawTerminalVisuals.visible(player)) cue = HACKCLAW_TERMINAL;
         if (cue == null && ClientLunaBowVisualState.isActive(player)) cue = LUNA_BOW;
-        if (cue == null && held == HeldToolVisual.ROVER_DOG_WHISTLE) cue = ROVER_DOG_WHISTLE;
-        int wildfire = WildfireClient.trackedTool(player.getId());
+        if (cue == null && held == HeldToolVisual.ROVER_DOG_WHISTLE && (!local || StingerPlaceholderVisuals.whistling())) cue = ROVER_DOG_WHISTLE;
+        int wildfire = local ? WildfireClient.tool() : WildfireClient.trackedTool(player.getId());
         if (cue == null && wildfire != 0) cue = wildfire == 1 ? WILDFIRE_SMOKE : WILDFIRE_HE;
-        if (cue == null && local) cue = localHeld();
-        if (cue == null) cue = ToolHandCue.held(held);
+        if (cue == null) cue = local ? equipped : ToolHandCue.held(held);
+        if (pulse != null) {
+            if (!local || (cue == null ? pulse.quick : cue == pulse.cue)) {
+                cue = pulse.cue;
+            } else {
+                RELEASES.remove(player);
+                pulse = null;
+                release = -1;
+            }
+        }
         if (cue == null || CharacterSkillModelVisuals.replacesHand(player)) return null;
         Pulse drawing = DRAWS.get(player);
         if (drawing == null || drawing.cue != cue) drawing = new Pulse(cue,player.tickCount);
         float draw = smooth((player.tickCount - drawing.tick + partial) / (cue == ROVER_DOG_WHISTLE ? 3F : 4F));
-        if (pulse != null) { seconds = release * .45F; clip = cue.release; draw = 1; }
+        if (pulse != null) { seconds = release * .45F; clip = cue.release; draw = 1; wind = 0; }
         else if (cue == LUNA_BOW && ClientLunaBowVisualState.isActive(player)) {
             clip = ClientLunaBowVisualState.phase(player) == ClientLunaBowVisualState.PHASE_RELEASE ? "release" : "draw";
             seconds = ClientLunaBowVisualState.animationSeconds(player,partial);
@@ -231,7 +305,7 @@ public final class ClientToolHandMotion {
     @SubscribeEvent
     public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         var world = Minecraft.getInstance().level;
-        if (world == null) { DRAWS.clear(); RELEASES.clear(); prep = null; return; }
+        if (world == null) { DRAWS.clear(); RELEASES.clear(); QUICK_USES.clear(); prep = null; return; }
         for (Player player : world.players()) {
             Frame sample = frame(player,0);
             Pulse old = DRAWS.get(player);

@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.client.character;
 
+import com.rzy.dealt_force_skills.character.ModCharacters;
 import com.rzy.dealt_force_skills.character.luna.LunaTool;
 import com.rzy.dealt_force_skills.skill.HeldToolVisual;
 import net.minecraft.client.Minecraft;
@@ -66,7 +67,12 @@ public final class ClientLunaBowVisualState {
     }
 
     public static boolean isActive(Player player) {
-        return state(player).phase() != PHASE_NONE;
+        State current = state(player);
+        if (current.phase() == PHASE_NONE) return false;
+        if (player != Minecraft.getInstance().player) return true;
+        if (ClientLunaHudState.hasEquippedTool()) return ClientLunaHudState.equippedTool() == current.tool();
+        return current.phase() == PHASE_RELEASE && (ClientCharacterSelectionState.isSelectedCharacter(ModCharacters.LUNA_ID)
+                || ClientCommanderState.inherits(ModCharacters.LUNA_ID));
     }
 
     public static int phase(Player player) {

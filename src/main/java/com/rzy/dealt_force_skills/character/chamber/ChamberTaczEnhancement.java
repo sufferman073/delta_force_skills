@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.chamber;
 
+import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +12,8 @@ public final class ChamberTaczEnhancement {
     private static final String KIND_TAG = "dealt_force_skills.chamber_weapon_kind";
     private static final String GUN_ID_TAG = "GunId";
     private static final String ATTACHMENT_LOCK = "AttachmentLock";
-    private static final double HEADSHOT_MULTIPLIER = 5.0D;
+    private static volatile double HEADSHOT_MULTIPLIER = DealtForceConfig.bind("HEADSHOT_MULTIPLIER",
+            () -> Math.max(0D, DealtForceConfig.doubleValue("characters.chamber.chamber_tacz_enhancement.headshot_multiplier", 5.0D)));
 
     private ChamberTaczEnhancement() {
     }

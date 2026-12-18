@@ -42,6 +42,7 @@ public final class ModCharacters {
     public static final String CATDAD_ID = DealtForceSkillsMod.MODID + ":special/catdad";
     public static final String DEPARTMENT_OF_TRANSPORTATION_ID = DealtForceSkillsMod.MODID + ":special/department_of_transportation";
     public static final String UNDEAD_ID = DealtForceSkillsMod.MODID + ":special/undead";
+    public static final String PHILOSOPHER_ID = DealtForceSkillsMod.MODID + ":special/philosopher";
     public static final String LEX_NINJIA_ID = DealtForceSkillsMod.MODID + ":special/lex_ninjia";
     public static final String GAMBLER_ID = DealtForceSkillsMod.MODID + ":special/gambler";
     public static final String CHAMBER_ID = DealtForceSkillsMod.MODID + ":valorant/chamber";
@@ -81,6 +82,7 @@ public final class ModCharacters {
             Map.entry(normalizeCommandName("猫爸"), CATDAD_ID),
             Map.entry(normalizeCommandName("运输部"), DEPARTMENT_OF_TRANSPORTATION_ID),
             Map.entry(normalizeCommandName("亡灵"), UNDEAD_ID),
+            Map.entry(normalizeCommandName("哲学家"), PHILOSOPHER_ID),
             Map.entry(normalizeCommandName("蕾克拉忍者"), LEX_NINJIA_ID),
             Map.entry(normalizeCommandName("赌徒"), GAMBLER_ID),
             Map.entry(normalizeCommandName("Gambler"), GAMBLER_ID),
@@ -93,7 +95,7 @@ public final class ModCharacters {
             "露娜", "骇爪", "回响", "银翼",
             "赛伊德", "典狱长", "指挥官", "Commander",
             "毒刺", "毒克", "蝶",
-            "曼巴", "二阶堂浩", "猫爸", "运输部", "亡灵", "蕾克拉忍者",
+            "曼巴", "二阶堂浩", "猫爸", "运输部", "亡灵", "蕾克拉忍者", "哲学家",
             "赌徒", "Gambler",
             "二阶堂希罗魔女化", "二阶堂希罗·魔女化", "NikaidouHiro-Witchification",
             "尚博勒", "Chamber"
@@ -876,6 +878,20 @@ public final class ModCharacters {
                             "character.dealt_force_skills.undead.skill.profession_core.desc",
                             0,
                             true)
+            )
+    ));
+
+    public static final CharacterDefinition PHILOSOPHER = register(new CharacterDefinition(
+            PHILOSOPHER_ID, "character.dealt_force_skills.philosopher.name", CharacterRole.SPECIAL,
+            "characters_records/Special/Philosopher.txt", List.of(
+                    new SkillDefinition(SkillSlot.PASSIVE, "character.dealt_force_skills.philosopher.skill.faith",
+                            "character.dealt_force_skills.philosopher.skill.faith.desc", 0, true),
+                    new SkillDefinition(SkillSlot.ACTIVE_1, "character.dealt_force_skills.philosopher.skill.grip",
+                            "character.dealt_force_skills.philosopher.skill.grip.desc", 0, true),
+                    new SkillDefinition(SkillSlot.ACTIVE_2, "character.dealt_force_skills.philosopher.skill.exert",
+                            "character.dealt_force_skills.philosopher.skill.exert.desc", 0, true),
+                    new SkillDefinition(SkillSlot.CORE, "character.dealt_force_skills.philosopher.skill.release",
+                            "character.dealt_force_skills.philosopher.skill.release.desc", 1800, true)
             )
     ));
 

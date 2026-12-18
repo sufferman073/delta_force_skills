@@ -18,7 +18,7 @@ public abstract class LivingEntityDepartmentHealthMixin {
     private void dfs$beforeHealth(float health,CallbackInfo ci) {
         if(!((Object)this instanceof ServerPlayer player))return;
         if(dfs$healthWrites==null)dfs$healthWrites=new java.util.ArrayDeque<>();
-        dfs$healthWrites.push(player.server!=null&&player.getPersistentData().contains(DepartmentTracker.KEY)
+        dfs$healthWrites.push(DepartmentTracker.isOnline(player) && player.getPersistentData().contains(DepartmentTracker.KEY)
                 ?player.getHealth():Float.NaN);
     }
     @Inject(method="setHealth",at=@At("RETURN"))

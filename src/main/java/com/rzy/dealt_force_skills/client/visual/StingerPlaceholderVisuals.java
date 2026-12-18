@@ -3,6 +3,8 @@ package com.rzy.dealt_force_skills.client.visual;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
+import com.rzy.dealt_force_skills.character.ModCharacters;
+import com.rzy.dealt_force_skills.character.SkillSlot;
 import com.rzy.dealt_force_skills.character.stinger.StingerTool;
 import com.rzy.dealt_force_skills.client.character.ClientStingerHudState;
 import com.rzy.dealt_force_skills.client.renderer.BlockbenchAnimatedModelRenderer;
@@ -113,9 +115,10 @@ public final class StingerPlaceholderVisuals {
         }
     }
 
-    private static boolean whistling() {
+    static boolean whistling() {
         return com.rzy.dealt_force_skills.client.character.ClientHeldToolVisualState.visual(Minecraft.getInstance().player)
-                == com.rzy.dealt_force_skills.skill.HeldToolVisual.ROVER_DOG_WHISTLE;
+                == com.rzy.dealt_force_skills.skill.HeldToolVisual.ROVER_DOG_WHISTLE
+                && ClientToolHandMotion.ownsSkill(ModCharacters.ROVER_ID, SkillSlot.CORE);
     }
 
     private static ClientToolReleaseAction.Action activeAction() {

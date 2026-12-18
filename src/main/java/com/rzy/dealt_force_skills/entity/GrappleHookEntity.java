@@ -306,6 +306,12 @@ public class GrappleHookEntity extends Projectile implements ItemSupplier {
       }
    }
 
+    public boolean releaseCaptured(net.minecraft.world.entity.LivingEntity victim) {
+        if (isReturning() || targetId != victim.getId()) return false;
+        beginReturn(true);
+        return true;
+    }
+
    private void beginReturn() {
       this.beginReturn(false);
    }

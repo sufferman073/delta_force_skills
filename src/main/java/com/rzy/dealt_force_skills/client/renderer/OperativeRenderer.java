@@ -42,7 +42,7 @@ public final class OperativeRenderer extends MobRenderer<OperativeEntity, Player
 
     @Override
     public ResourceLocation getTextureLocation(OperativeEntity entity) {
-        return CharacterSkinTextures.skinFor(entity.characterId()).orElse(STEVE);
+        return CharacterSkinTextures.skinFor(entity.characterId(), (entity.sinevaVisualState() & 4) != 0).orElse(STEVE);
     }
 
     @Override

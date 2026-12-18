@@ -32,6 +32,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -44,6 +45,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -177,6 +179,52 @@ public final class DealtTeamManager {
 
          return list;
       }
+   }
+
+   public static Optional<List<ItemStack>> sharedBuybackStacks(ServerPlayer player) {
+      if (player == null || player.server == null) {
+         return Optional.empty();
+      }
+      TeamData data = data(player.server);
+      TeamRecord team = teamFor(data, player.getUUID());
+      if (team == null || isMatchTeamName(team.name) || data.activeMatchTeams.contains(team.key)) {
+         return Optional.empty();
+      }
+      return Optional.of(team.sharedBuybackStacks.stream().map(ItemStack::copy).toList());
+   }
+
+   public static boolean mergeSharedBuybackStacks(ServerPlayer player, Collection<ItemStack> stacks) {
+      if (player == null || player.server == null) {
+         return false;
+      }
+      TeamData data = data(player.server);
+      TeamRecord team = teamFor(data, player.getUUID());
+      if (team == null || isMatchTeamName(team.name) || data.activeMatchTeams.contains(team.key)) {
+         return false;
+      }
+      boolean changed = false;
+      if (stacks != null) {
+         for (ItemStack stack : stacks) {
+            changed |= appendUniqueSharedBuybackStack(team.sharedBuybackStacks, stack);
+         }
+      }
+      if (changed) {
+         data.setDirty();
+      }
+      return true;
+   }
+
+   private static boolean appendUniqueSharedBuybackStack(List<ItemStack> stacks, ItemStack candidate) {
+      if (candidate == null || candidate.isEmpty()) {
+         return false;
+      }
+      ItemStack template = candidate.copy();
+      template.setCount(1);
+      if (stacks.stream().anyMatch(existing -> ItemStack.isSameItemSameComponents(existing, template))) {
+         return false;
+      }
+      stacks.add(template);
+      return true;
    }
 
    public static boolean isSelfOrTeammate(ServerPlayer owner, Entity target) {
@@ -2480,6 +2528,11 @@ public final class DealtTeamManager {
                readUuids(compoundtag.getList("JoinRequests", 8), dealtteammanager$teamrecord.joinRequests);
                readUuids(compoundtag.getList("LeaveRequests", 8), dealtteammanager$teamrecord.leaveRequests);
                readUuids(compoundtag.getList("Invites", 8), dealtteammanager$teamrecord.invites);
+               ListTag buybackStacks = compoundtag.getList("SharedBuybackStacks", Tag.TAG_COMPOUND);
+               for (int stackIndex = 0; stackIndex < buybackStacks.size(); stackIndex++) {
+                  appendUniqueSharedBuybackStack(dealtteammanager$teamrecord.sharedBuybackStacks,
+                        ItemStack.parseOptional(registries, buybackStacks.getCompound(stackIndex)));
+               }
                if (!dealtteammanager$teamrecord.members.contains(dealtteammanager$teamrecord.leader)) {
                   dealtteammanager$teamrecord.members.add(dealtteammanager$teamrecord.leader);
                }
@@ -2579,6 +2632,11 @@ public final class DealtTeamManager {
             compoundtag.put("JoinRequests", writeUuids(dealtteammanager$teamrecord.joinRequests));
             compoundtag.put("LeaveRequests", writeUuids(dealtteammanager$teamrecord.leaveRequests));
             compoundtag.put("Invites", writeUuids(dealtteammanager$teamrecord.invites));
+            ListTag buybackStacks = new ListTag();
+            for (ItemStack stack : dealtteammanager$teamrecord.sharedBuybackStacks) {
+               buybackStacks.add(stack.saveOptional(registries));
+            }
+            compoundtag.put("SharedBuybackStacks", buybackStacks);
             listtag.add(compoundtag);
          }
 
@@ -2694,6 +2752,7 @@ public final class DealtTeamManager {
       private final LinkedHashSet<UUID> joinRequests = new LinkedHashSet<>();
       private final LinkedHashSet<UUID> leaveRequests = new LinkedHashSet<>();
       private final LinkedHashSet<UUID> invites = new LinkedHashSet<>();
+      private final List<ItemStack> sharedBuybackStacks = new ArrayList<>();
 
       private TeamRecord(String name, String key, UUID leader) {
          this.name = name;

@@ -59,7 +59,11 @@ public final class HomeEvents {
         var owner = HomeDimensions.owner(event.getDimension());
         if (owner != null && (!(event.getEntity() instanceof ServerPlayer player) || !HomeManager.allowed(player.server, player.getUUID(), owner))) event.setCanceled(true);
         // Portals cannot manufacture linked overworld portals from a private dimension.
-        if (HomeDimensions.isHome(event.getEntity().level()) && owner == null) event.setCanceled(true);
+        if (HomeDimensions.isHome(event.getEntity().level()) && owner == null
+                && !(event.getEntity() instanceof ServerPlayer raidPlayer
+                && com.rzy.dealt_force_skills.raid.RaidInstances.DIMENSION.equals(event.getDimension())
+                && com.rzy.dealt_force_skills.raid.RaidInstances.authorizedTravel(raidPlayer)
+                && com.rzy.dealt_force_skills.raid.RaidMatches.authorizedEntryTransfer(raidPlayer))) event.setCanceled(true);
     }
     @SubscribeEvent public static void breakBlock(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !HomeManager.canInteract(player, event.getPos())) event.setCanceled(true);

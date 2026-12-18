@@ -1,6 +1,5 @@
 package mccfk.DeltaForce.java.client.screen;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.rzy.dealt_force_skills.client.screen.GtiTradingHallScreen;
 import com.rzy.dealt_force_skills.client.screen.SpecialOperationsBaseScreen;
 import com.rzy.dealt_force_skills.network.C2S_GtiSpecialOperationsAction;
@@ -22,7 +21,6 @@ import java.util.List;
 /**
  * DFGUI_MAIN 主界面 - 纯色 #0e1819 全屏背景
  * 底部绘制7个标签页按钮，点击切换选中态
- * 通过按 Y 键打开/关闭
  */
 public class DFGUI_MAIN extends Screen {
 
@@ -515,10 +513,6 @@ public class DFGUI_MAIN extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == InputConstants.KEY_Y) {
-            Minecraft.getInstance().setScreen(null);
-            return true;
-        }
         // 转发按键给内嵌子面板（输入框、Tab切换焦点等）
         if (subScreen != null && subScreen.keyPressed(keyCode, scanCode, modifiers)) {
             return true;

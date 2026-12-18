@@ -11,5 +11,6 @@ public abstract class KnockdownLivingRendererMixin {
     @Inject(method = "setupRotations", at = @At("HEAD"), cancellable = true)
     private void dfs$lieDown(LivingEntity entity, PoseStack stack, float age, float yaw, float partial, float scale, CallbackInfo ci) {
         if (com.rzy.dealt_force_skills.client.visual.KnockdownPlayerPose.root(entity, stack, scale)) ci.cancel();
+        else if (com.rzy.dealt_force_skills.client.PhilosopherPose.root(entity, stack, partial, scale)) ci.cancel();
     }
 }

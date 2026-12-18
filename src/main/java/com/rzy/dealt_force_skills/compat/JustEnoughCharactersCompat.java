@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.compat;
 
+import mccfk.DeltaForce.java.client.screen.PinyinHelper;
 import net.neoforged.fml.ModList;
 
 import java.lang.reflect.Method;
@@ -21,7 +22,10 @@ public final class JustEnoughCharactersCompat {
         }
         String lowerHaystack = haystack.toLowerCase(Locale.ROOT);
         String lowerNeedle = needle.toLowerCase(Locale.ROOT);
-        return lowerHaystack.contains(lowerNeedle) || containsWithJec(lowerHaystack, lowerNeedle);
+        String pinyinInitials = PinyinHelper.getFullPinyinInitials(haystack);
+        return lowerHaystack.contains(lowerNeedle)
+                || pinyinInitials.contains(lowerNeedle)
+                || containsWithJec(lowerHaystack, lowerNeedle);
     }
 
     private static boolean containsWithJec(String text, String query) {

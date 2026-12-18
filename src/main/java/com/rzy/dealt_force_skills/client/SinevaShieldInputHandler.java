@@ -5,7 +5,6 @@ import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.character.ModCharacters;
 import com.rzy.dealt_force_skills.client.character.ClientCommanderState;
 import com.rzy.dealt_force_skills.client.character.ClientSinevaHudState;
-import com.rzy.dealt_force_skills.client.visual.ClientSinevaVisualState;
 import com.rzy.dealt_force_skills.stamina.StaminaManager;
 import com.rzy.dealt_force_skills.stamina.StaminaRules;
 import com.rzy.dealt_force_skills.network.C2S_SinevaShieldBash;
@@ -151,7 +150,6 @@ public final class SinevaShieldInputHandler {
         }
 
         ClientSinevaHudState.startBashCooldown(10);
-        ClientSinevaVisualState.startBashAnimation();
         NetworkHandler.sendToServer(new C2S_SinevaShieldBash());
     }
 
@@ -170,7 +168,6 @@ public final class SinevaShieldInputHandler {
         }
 
         ClientSinevaHudState.startChargeCooldown(20);
-        ClientSinevaVisualState.startChargeAnimation();
         NetworkHandler.sendToServer(new C2S_SinevaShieldCharge());
     }
 

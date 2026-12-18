@@ -3,6 +3,7 @@ package com.rzy.dealt_force_skills.ai.operative;
 import com.rzy.dealt_force_skills.character.ModCharacters;
 import com.rzy.dealt_force_skills.character.SkillSlot;
 import com.rzy.dealt_force_skills.character.sineva.SinevaKnockdownState;
+import com.rzy.dealt_force_skills.character.sineva.SinevaSkills;
 import com.rzy.dealt_force_skills.character.sineva.SinevaStateManager;
 import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.config.SkillBalance;
@@ -121,9 +122,9 @@ public final class NativeSinevaSkills implements OperativeSkills {
                     || !safeChargeStep(host, chargeDirection, position)) stopCharge(host);
             else {
                 shieldStrike(host, chargeDirection, true);
-                if (detachedChargePosition != null) detachedChargePosition = position.add(chargeDirection.scale(1.65D));
+                if (detachedChargePosition != null) detachedChargePosition = position.add(chargeDirection.scale(SinevaSkills.CHARGE_SPEED));
                 else {
-                    host.body().move(MoverType.SELF, chargeDirection.scale(1.65D));
+                    host.body().move(MoverType.SELF, chargeDirection.scale(SinevaSkills.CHARGE_SPEED));
                     host.body().setDeltaMovement(0, host.body().getDeltaMovement().y, 0);
                     host.body().hurtMarked = true;
                 }
@@ -235,7 +236,7 @@ public final class NativeSinevaSkills implements OperativeSkills {
         Vec3 direction = target.position().subtract(host.body().position()).multiply(1, 0, 1).normalize();
         if (!safeChargeStep(host, direction)) return false;
         spend(StaminaSettings.chargeCost()); host.aimAt(target);
-        chargeDirection = direction; chargeTicks = 14; chargeHits.clear(); reflected.clear();
+        chargeDirection = direction; chargeTicks = SinevaSkills.CHARGE_DURATION_TICKS; chargeHits.clear(); reflected.clear();
         detachedChargePosition = host.parallelNativeAi() ? host.body().position() : null;
         chargeCooldown = Math.max(1, DealtForceConfig.intValue("characters.sineva.sineva_skills.charge_cooldown_ticks", 10));
         sound(host, ModSounds.SINEVA_SHIELD_BASH_CHARGE.get()); return true;
@@ -244,7 +245,7 @@ public final class NativeSinevaSkills implements OperativeSkills {
         return safeChargeStep(host, direction, host.body().position());
     }
     private static boolean safeChargeStep(OperativeHost host, Vec3 direction, Vec3 position) {
-        Vec3 step = direction.scale(1.65D);
+        Vec3 step = direction.scale(SinevaSkills.CHARGE_SPEED);
         AABB box = host.body().getBoundingBox().move(position.subtract(host.body().position()));
         return (host.parallelNativeAi() || host.body().onGround()) && host.withinOrders(position.add(step))
                 && host.serverLevel().hasChunkAt(net.minecraft.core.BlockPos.containing(position.add(step)))
@@ -254,7 +255,7 @@ public final class NativeSinevaSkills implements OperativeSkills {
     private void shieldStrike(OperativeHost host, Vec3 facing, boolean charge) {
         Vec3 offset = charge && detachedChargePosition != null ? detachedChargePosition.subtract(host.body().position()) : Vec3.ZERO;
         Vec3 eye = host.body().getEyePosition().add(offset);
-        AABB bounds = host.body().getBoundingBox().move(offset).inflate(2, 1, 2);
+        AABB bounds = host.body().getBoundingBox().move(offset).inflate(SinevaSkills.STRIKE_HORIZONTAL_REACH, SinevaSkills.STRIKE_VERTICAL_REACH, SinevaSkills.STRIKE_HORIZONTAL_REACH);
         double dot = charge ? 0 : DealtForceConfig.doubleValue("characters.sineva.sineva_skills.front_dot", 0.5D);
         for (var target : host.serverLevel().getEntitiesOfClass(LivingEntity.class, bounds, host::isEnemy)) {
             Vec3 toward = target.getBoundingBox().getCenter().subtract(eye).normalize();

@@ -47,6 +47,6 @@ public abstract class TacticalPlayerRendererMixin {
     }
     @Inject(method = "setupRotations", at = @At("TAIL"))
     private void dfs$root(AbstractClientPlayer player, PoseStack stack, float age, float yaw, float partial, float scale, CallbackInfo ci) {
-        TacticalPlayerPose.root(player, stack, yaw, partial);
+        if (!com.rzy.dealt_force_skills.client.PhilosopherPose.active(player)) TacticalPlayerPose.root(player, stack, yaw, partial);
     }
 }

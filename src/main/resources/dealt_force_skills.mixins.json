@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
   "mixins": [
+    "RaidLightFactoryMixin",
+    "RaidLightStorageMixin",
     "HomeServerAccess",
     "RaidConnectionMixin",
     "RaidPlayerTeleportMixin",
@@ -63,6 +65,7 @@
     "WorkbenchProjectileWeaponMixin"
   ],
   "client": [
+    "client.RaidClientLightAccess",
     "client.ConsumableArmPoseMixin",
     "client.ConsumablePlayerRenderMixin",
     "client.ConsumableInHandMixin",
@@ -84,6 +87,8 @@
     "tacz.SlidePlayerAnimatorMixin",
     "client.VaultCameraMixin",
     "client.KnockdownLivingRendererMixin",
+    "client.PhilosopherWallMixin",
+    "client.PhilosopherHandMixin",
     "client.KnockdownHumanoidModelMixin",
     "client.SlideRenderDispatcherMixin",
     "client.SlideLivingRendererMixin",

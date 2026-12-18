@@ -14,7 +14,7 @@ public final class MapEditorView {
     private static final Map<ServerPlayer, UUID> EDITORS = new WeakHashMap<>();
     private static final Map<ServerPlayer, Integer> BUDGETS = new WeakHashMap<>();
     private static final List<String> COLOR_KINDS = List.copyOf(MarkerRules.KINDS);
-    private static final int[] COLORS = {0xeeeeee, 0x40bfff, 0xffce33, 0x44ff77, 0xff8833, 0x22ffff, 0x77ddaa, 0xff4444, 0xbb77ff, 0xff44aa, 0x9933ff};
+    private static final int[] COLORS = {0xeeeeee, 0x40bfff, 0xffce33, 0x44ff77, 0xff8833, 0x22ffff, 0x77ddaa, 0xf7bc57, 0xff4444, 0xbb77ff, 0xff44aa, 0x9933ff};
     private MapEditorView() { }
 
     public static boolean enabled(ServerPlayer player) { return player.hasPermissions(2) && EDITORS.containsKey(player); }

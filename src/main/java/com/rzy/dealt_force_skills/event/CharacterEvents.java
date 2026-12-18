@@ -3,6 +3,7 @@ package com.rzy.dealt_force_skills.event;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.character.CharacterAvailability;
 import com.rzy.dealt_force_skills.character.CharacterBanManager;
+import com.rzy.dealt_force_skills.character.ModCharacters;
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
 import com.rzy.dealt_force_skills.character.CharacterSkinSync;
 import com.rzy.dealt_force_skills.character.catdad.CatDadStateManager;
@@ -127,6 +128,7 @@ public class CharacterEvents {
             PlayerCharacterStore.init();
             CharacterSelectionManager.migrateStoredSelection(player);
             SpecialOperationsBaseManager.migrateLegacyDolls(player);
+            SpecialOperationsBaseManager.synchronizeTeamSoldStacks(player);
             EeconomyManager.getInstance().initPlayerData(player.getGameProfile().getName());
             DfsEquipmentItem.removeDuplicatedEquippedHelmet(player);
             DealtShopAccessManager.handlePlayerLogin(player);
@@ -147,7 +149,9 @@ public class CharacterEvents {
 
             CharacterSelectionManager.getSelectedCharacter(player).ifPresent(character -> {
                 if (player.getServer() != null
-                        && (CharacterBanManager.isPlayerBanned(player, character.id())
+                        && ((ModCharacters.PHILOSOPHER_ID.equals(character.id())
+                        && !CharacterBanManager.isServerCharacterEnabled(player.getServer(), character.id()))
+                        || CharacterBanManager.isPlayerBanned(player, character.id())
                         || (CharacterBanManager.isServerBanned(player.getServer(), character.id())
                         && !CharacterBanManager.isPlayerAllowed(player, character.id())))) {
                     CharacterSelectionManager.forceReselectionIfSelected(player, character.id(), Component.translatable(
