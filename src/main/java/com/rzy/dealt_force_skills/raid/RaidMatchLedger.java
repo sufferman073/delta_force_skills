@@ -11,6 +11,8 @@ import java.util.*;
 
 /** Strict per-match write-ahead record. A malformed record blocks allocation instead of losing assets. */
 public final class RaidMatchLedger {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final int[] CHECKPOINT_BACKOFF = {2, 6, 16};
     public enum Phase { PREPARING, ACTIVE, ENDING, CLOSED }
     public enum Status { WAITING, ENTERING, ACTIVE, DEAD, EXTRACTED, FAILED, LOST, INTERRUPTED, CANCELLED }
     public static final class Participant {
@@ -69,6 +71,12 @@ public final class RaidMatchLedger {
         public final LinkedHashMap<String, Integer> aiSpawns = new LinkedHashMap<>();
         public boolean aiStarted;
         public String error = "";
+        // Server-thread scheduling only. Never retain a serialized snapshot or a task beyond this match.
+        private int checkpointRetries, nextCheckpointTick;
+        Integer recoveryRetryAt;
+        boolean checkpointDue(int tick) {
+            return phase == Phase.ACTIVE && (checkpointRetries == 0 ? tick % 20 == 0 : tick - nextCheckpointTick >= 0);
+        }
         public Match(UUID id, String map) { this.id = Objects.requireNonNull(id); this.map = Objects.requireNonNull(map); }
         CompoundTag save() {
             CompoundTag tag = new CompoundTag(); tag.putInt("Schema", 1); tag.putUUID("Id", id); tag.putString("Map", map);
@@ -99,7 +107,7 @@ public final class RaidMatchLedger {
     private static Path directory(MinecraftServer server) { return server.getWorldPath(LevelResource.ROOT).resolve("data/dfs_raid_matches"); }
     public static List<Match> load(MinecraftServer server) {
         Path directory = directory(server);
-        if (!Files.exists(directory)) return List.of();
+        if (Files.notExists(directory)) return List.of();
         List<Match> result = new ArrayList<>();
         try (var files = Files.list(directory)) {
             for (Path path : files.filter(p -> p.getFileName().toString().endsWith(".dat")).sorted().toList()) {
@@ -112,19 +120,58 @@ public final class RaidMatchLedger {
         return result;
     }
     public static void save(MinecraftServer server, Match match) {
+        write(server, match, false);
+    }
+    static void saveCheckpoint(MinecraftServer server, Match match) {
+        if (match.checkpointDue(server.getTickCount())) write(server, match, true);
+    }
+    private static void write(MinecraftServer server, Match match, boolean periodic) {
         if (!server.isSameThread()) throw new IllegalStateException("Raid ledger writes must run on server thread");
+        int retries = match.checkpointRetries;
+        match.checkpointRetries = 0; // Every critical write supersedes a pending checkpoint, even on failure.
         Path directory = directory(server), temporary = null;
+        String stage = "create";
         try {
             Files.createDirectories(directory); temporary = Files.createTempFile(directory, "raid-", ".tmp");
+            stage = "write";
             try (FileOutputStream output = new FileOutputStream(temporary.toFile())) {
                 NbtIo.writeCompressed(match.save(), output);
                 // NbtIo closes its gzip stream; open the finished file before forcing the durable bytes.
             }
+            stage = "force";
             try (var channel = java.nio.channels.FileChannel.open(temporary, StandardOpenOption.WRITE)) { channel.force(true); }
             Path destination = directory.resolve(match.id + ".dat");
+            stage = "atomic-move";
             try { Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
-            catch (AtomicMoveNotSupportedException unsupported) { Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING); }
-        } catch (IOException failure) { throw new IllegalStateException("Cannot persist raid match " + match.id, failure); }
-        finally { if (temporary != null) try { Files.deleteIfExists(temporary); } catch (IOException ignored) { } }
+            catch (AtomicMoveNotSupportedException unsupported) {
+                stage = "replace";
+                Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
+            }
+            temporary = null;
+            if (retries > 0) LOGGER.info("Raid {} checkpoint {} after {} failed attempt(s), stage={}", match.id,
+                    periodic ? "saved" : "superseded by critical save", retries, stage);
+        } catch (IOException failure) {
+            // Windows sharing violations can surface as an untyped FileSystemException during rename.
+            boolean retryable = failure instanceof AccessDeniedException
+                    || ("atomic-move".equals(stage) && failure.getClass() == FileSystemException.class);
+            if (periodic && retryable && retries < CHECKPOINT_BACKOFF.length
+                    && Files.isRegularFile(directory.resolve(match.id + ".dat"))) {
+                int delay = CHECKPOINT_BACKOFF[retries];
+                match.nextCheckpointTick = server.getTickCount() + delay;
+                match.checkpointRetries = retries + 1;
+                LOGGER.warn("Raid {} checkpoint stage={} failed ({}), retry {}/{} in {} ticks", match.id, stage,
+                        failure.getClass().getSimpleName(), retries + 1, CHECKPOINT_BACKOFF.length, delay);
+                return;
+            }
+            throw new SaveFailure("Cannot persist raid match " + match.id + " phase=" + match.phase
+                    + " stage=" + stage + (periodic ? " checkpoint retries=" + retries : " critical")
+                    + " cause=" + failure.getClass().getSimpleName(), failure);
+        } finally {
+            if (temporary != null) try { Files.deleteIfExists(temporary); }
+            catch (IOException cleanup) { LOGGER.warn("Raid {} could not remove temporary file {} ({})", match.id, temporary, cleanup.toString()); }
+        }
+    }
+    static final class SaveFailure extends IllegalStateException {
+        SaveFailure(String message, IOException cause) { super(message, cause); }
     }
 }

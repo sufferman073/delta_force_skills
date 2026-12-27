@@ -20,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 地面物品事件处理器 - 处理DF物品的地面显示
  */
-@Mod.EventBusSubscriber(modid = DeltaForce.MODID)
+@Mod.EventBusSubscriber(modid = DealtForceSkillsMod.MODID)
 public class GroundItemEvents {
 
     /**

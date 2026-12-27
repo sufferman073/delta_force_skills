@@ -27,9 +27,14 @@ public final class OperativeNavigation extends GroundPathNavigation {
     @Override public void tick() {
         boolean raid = mob.level().dimension().equals(com.rzy.dealt_force_skills.raid.RaidInstances.DIMENSION);
         nodeEvaluator.setCanOpenDoors(raid);
-        if (raid && mob.level() instanceof net.minecraft.server.level.ServerLevel server && path != null && !path.isDone()) {
-            for (int index=Math.max(0,path.getNextNodeIndex()-1); index<Math.min(path.getNodeCount(),path.getNextNodeIndex()+2);index++) {
-                BlockPos pos=path.getNode(index).asBlockPos(); var state=server.getBlockState(pos);
+        Path route = path;
+        if (raid && mob.level() instanceof net.minecraft.server.level.ServerLevel server && route != null && !route.isDone()) {
+            int next = route.getNextNodeIndex();
+            for (int index = Math.max(0, next - 1); index < next + 2; index++) {
+                // Opening a door can synchronously recompute, replace or clear this path.
+                if (path != route || route.isDone() || route.getNextNodeIndex() != next || index >= route.getNodeCount()) break;
+                BlockPos pos = route.getNode(index).asBlockPos();
+                var state = server.getBlockState(pos);
                 if (state.is(BlockTags.WOODEN_DOORS) && state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door
                         && !state.getValue(net.minecraft.world.level.block.DoorBlock.OPEN) && mob.distanceToSqr(Vec3.atCenterOf(pos))<6.25
                         && com.rzy.dealt_force_skills.raid.RaidMatches.mayOpenWoodenDoor(server,mob,pos)) door.setOpen(mob,server,state,pos,true);

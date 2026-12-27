@@ -20,6 +20,7 @@ public final class OperativeSettings {
             Map.entry("damage_bonus", new Setting(0, 0, 100)),
             Map.entry("melee_damage_bonus", new Setting(0, 0, 100)),
             Map.entry("tacz_damage_bonus", new Setting(0, 0, 100)),
+            Map.entry("gun_hit_chance", new Setting(1, 0, 1)),
             Map.entry("head_aim_chance", new Setting(0.5, 0.21, 0, 1)),
             Map.entry("attack_damage", new Setting(4, 0, 10000)),
             Map.entry("movement_speed", new Setting(.28, .2, 0, 4)),
@@ -50,6 +51,9 @@ public final class OperativeSettings {
         double initial = RAID.equals(prefix) ? setting.raidInitial : setting.initial;
         double configured = DealtForceConfig.doubleValue(prefix + key, initial);
         return Double.isFinite(configured) ? Math.max(setting.min, Math.min(setting.max, configured)) : initial;
+    }
+    static boolean rollGunHit(net.minecraft.util.RandomSource random, double chance) {
+        return chance >= 1 || (chance > 0 && random.nextDouble() < chance);
     }
     public static boolean rollHeadAim(net.minecraft.util.RandomSource random) {
         return random.nextDouble() < value("head_aim_chance");

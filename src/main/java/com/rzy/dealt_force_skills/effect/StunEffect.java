@@ -3,7 +3,6 @@ package com.rzy.dealt_force_skills.effect;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 
 /**
@@ -36,9 +35,7 @@ public class StunEffect extends MobEffect {
             entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.0, 1.0, 0.0));
         }
         entity.hurtMarked = true;
-        if (entity instanceof Mob mob) {
-            mob.setNoAi(true);
-        }
+        MobAiControl.suspend(entity);
     }
 
     private static boolean hasHorizontalMovementGrace(LivingEntity entity) {
@@ -56,8 +53,6 @@ public class StunEffect extends MobEffect {
     @Override
     public void removeAttributeModifiers(LivingEntity entity, AttributeMap map, int amplifier) {
         super.removeAttributeModifiers(entity, map, amplifier);
-        if (entity instanceof Mob mob) {
-            mob.setNoAi(false);
-        }
+        MobAiControl.restoreIfFree(entity);
     }
 }

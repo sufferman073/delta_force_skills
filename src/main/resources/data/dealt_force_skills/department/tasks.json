@@ -5689,26 +5689,133 @@
       "experience": 210,
       "items": [],
       "unlocks": [
-        "dealt_force_skills:assault/nox"
+        "dealt_force_skills:assault/wildfire"
       ]
     },
-    "rewardDescription": "16000哈夫币，210经验值，解锁角色-无名",
+    "rewardDescription": "16000哈夫币，210经验值，解锁角色-野火",
     "repeatable": false
   },
   {
-    "id": "task_32a1c64b2d3bb936",
-    "source": "战斗部门/防线突破分支/07无名.txt",
+    "id": "task_988a81b5caaf895c",
+    "source": "战斗部门/防线突破分支/07野火.txt",
     "department": "战斗部门",
     "chapter": "防线突破分支",
-    "title": "07无名",
-    "brief": "“麦晓雯不要再闹了！你只会在我的脑机里下篇！你太不懂事啦！”",
+    "title": "07野火",
+    "brief": "“猴子给给！”",
     "prerequisites": [
       "task_18b991a674a113d0"
     ],
     "goals": [
       {
         "kind": "signal",
-        "key": "nox.heal_prevented",
+        "key": "wildfire.passive.tick",
+        "target": 1,
+        "window": 0,
+        "unique": false,
+        "maximum": false,
+        "description": "解锁野火，成功触发一次愈战愈勇效果。"
+      }
+    ],
+    "constraints": [],
+    "policies": [],
+    "reward": {
+      "coins": 9000,
+      "experience": 120,
+      "items": [
+        {
+          "item": "dealt_force_skills:driftwood",
+          "count": 1
+        }
+      ],
+      "unlocks": []
+    },
+    "rewardDescription": "9000哈夫币，120经验值，浮木*1",
+    "repeatable": false
+  },
+  {
+    "id": "task_da30b198b72c95b1",
+    "source": "战斗部门/防线突破分支/08野火-进阶.txt",
+    "department": "战斗部门",
+    "chapter": "防线突破分支",
+    "title": "08野火-进阶",
+    "brief": "“您的全装包外卖已送达”",
+    "prerequisites": [
+      "task_988a81b5caaf895c"
+    ],
+    "goals": [
+      {
+        "kind": "signal",
+        "key": "wildfire.passive.tick",
+        "target": 601,
+        "window": 0,
+        "unique": false,
+        "maximum": false,
+        "description": "通过被动效果累计激活愈战愈勇效果超过30秒（按游戏刻累计）"
+      },
+      {
+        "kind": "signal",
+        "key": "wildfire.grenade.damage",
+        "target": 1,
+        "window": 0,
+        "unique": false,
+        "maximum": false,
+        "description": "通过高爆手雷造成一次伤害"
+      },
+      {
+        "kind": "signal",
+        "key": "wildfire.smoke.ring",
+        "target": 1,
+        "window": 0,
+        "unique": false,
+        "maximum": false,
+        "description": "短按环形烟幕释放一次烟幕"
+      },
+      {
+        "kind": "signal",
+        "key": "wildfire.smoke.throw",
+        "target": 1,
+        "window": 0,
+        "unique": false,
+        "maximum": false,
+        "description": "长按环形烟幕并投放一次烟幕弹"
+      },
+      {
+        "kind": "signal",
+        "key": "wildfire.core.max_hit",
+        "target": 1,
+        "window": 0,
+        "unique": false,
+        "maximum": false,
+        "description": "使用盾式破障器，在加速达到最大值后，成功命中一次其他生物"
+      }
+    ],
+    "constraints": [],
+    "policies": [],
+    "reward": {
+      "coins": 16000,
+      "experience": 190,
+      "items": [],
+      "unlocks": [
+        "dealt_force_skills:assault/nox"
+      ]
+    },
+    "rewardDescription": "16000哈夫币，190经验值，解锁角色-无名",
+    "repeatable": false
+  },
+  {
+    "id": "task_32a1c64b2d3bb936",
+    "source": "战斗部门/防线突破分支/09无名.txt",
+    "department": "战斗部门",
+    "chapter": "防线突破分支",
+    "title": "09无名",
+    "brief": "“麦晓雯不要再闹了！你只会在我的脑机里下篇！你太不懂事啦！”",
+    "prerequisites": [
+      "task_da30b198b72c95b1"
+    ],
+    "goals": [
+      {
+        "kind": "signal",
+        "key": "nox.heal_prevented.once",
         "target": 1,
         "window": 0,
         "unique": false,
@@ -5734,10 +5841,10 @@
   },
   {
     "id": "task_db26b2fbea73cc9f",
-    "source": "战斗部门/防线突破分支/08无名-进阶.txt",
+    "source": "战斗部门/防线突破分支/10无名-进阶.txt",
     "department": "战斗部门",
     "chapter": "防线突破分支",
-    "title": "08无名-进阶",
+    "title": "10无名-进阶",
     "brief": "“来~当一坨小粑粑，我们在大坝最中央”\n“让我们在一起堆高高草莓塔”",
     "prerequisites": [
       "task_32a1c64b2d3bb936"

@@ -1,7 +1,7 @@
 package mccfk.DeltaForce.java.network;
 
 import com.rzy.dealt_force_skills.network.NetworkHandler;
-import mccfk.DeltaForce.java.DeltaForce;
+import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -15,7 +15,7 @@ import java.util.Collection;
  * 网络包注册器 - Forge 1.20.1 适配版
  * 复用 dealt_force_skills 的共享通道注册 DeltaForce 专属网络包
  */
-@Mod.EventBusSubscriber(modid = DeltaForce.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(modid = DealtForceSkillsMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class DeltaForceNetwork {
 
     /** 包ID起始偏移（避免与 dealt_force_skills 冲突） */

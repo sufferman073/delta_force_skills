@@ -1,5 +1,7 @@
 package com.rzy.dealt_force_skills.department;
 
+import com.rzy.dealt_force_skills.character.wildfire.WildfireStateManager;
+import com.rzy.dealt_force_skills.character.wildfire.WildfireDamageSource;
 import com.rzy.dealt_force_skills.registry.ModEffects;
 import com.rzy.dealt_force_skills.skill.SkillDamageHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -75,6 +77,10 @@ public final class DepartmentCombat {
         if (measurement != null && measurement.target == target) measurement.amount += amount;
         ServerPlayer owner=source.getEntity() instanceof ServerPlayer player?player:SkillDamageHelper.activeSkillPlayer();
         if(owner==null)return;
+        if(target!=owner && source instanceof WildfireDamageSource wildfire) {
+            if(!wildfire.core()) DepartmentTasks.signal(owner,"wildfire.grenade.damage");
+            else if(WildfireStateManager.atMaxCharge(owner)) DepartmentTasks.signal(owner,"wildfire.core.max_hit");
+        }
         if(source.is(SkillDamageHelper.CATDAD_REFLECT))DepartmentTasks.signal(owner,"catdad.passive.damage",amount);
         if(source.is(SkillDamageHelper.CATDAD_STRIKE))DepartmentTasks.signal(owner,"catdad.triple_heavy.hit");
         DepartmentGhroth.damaged(target,source,amount);

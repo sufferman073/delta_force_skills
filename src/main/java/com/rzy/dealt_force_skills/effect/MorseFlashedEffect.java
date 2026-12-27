@@ -1,7 +1,6 @@
 package com.rzy.dealt_force_skills.effect;
 
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
-import com.rzy.dealt_force_skills.registry.ModEffects;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -25,13 +24,7 @@ public class MorseFlashedEffect extends MobEffect {
         if (entity.level().isClientSide || !(entity instanceof Mob mob)) {
             return;
         }
-        CompoundTag tag = mob.getPersistentData();
-        if (!tag.getBoolean(FORCED_NO_AI)) {
-            tag.putBoolean(FORCED_NO_AI, true);
-            tag.putBoolean(WAS_NO_AI, mob.isNoAi());
-        }
-
-        mob.setNoAi(true);
+        MobAiControl.suspend(mob);
         mob.setTarget(null);
         mob.getNavigation().stop();
         mob.setLastHurtByMob(null);
@@ -44,15 +37,10 @@ public class MorseFlashedEffect extends MobEffect {
             return;
         }
         CompoundTag tag = mob.getPersistentData();
-        if (!tag.getBoolean(FORCED_NO_AI)) {
-            return;
-        }
-        boolean wasNoAi = tag.getBoolean(WAS_NO_AI);
-        if (!wasNoAi && !entity.hasEffect(ModEffects.MORSE_STRONG_SHOCK.get())) {
-            mob.setNoAi(false);
-        }
+        boolean legacy = tag.getBoolean(FORCED_NO_AI) && !tag.getBoolean(WAS_NO_AI);
         tag.remove(FORCED_NO_AI);
         tag.remove(WAS_NO_AI);
+        MobAiControl.restoreIfFree(entity, legacy);
     }
 
     @Override

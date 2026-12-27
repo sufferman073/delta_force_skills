@@ -262,7 +262,7 @@ public class SettingsScreen extends Screen {
         ModList modList = ModList.get();
 
         for (String modId : DeltaForce.getConfigWhitelist()) {
-            if (modList.isLoaded(modId)) {
+            if (DeltaForce.MODID.equals(modId) || modList.isLoaded(modId)) {
                 loadedModIds.add(modId);
                 loadedModNames.add(Component.translatable("mod." + modId));
             }

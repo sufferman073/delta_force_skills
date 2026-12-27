@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.philosopher;
 
+import com.rzy.dealt_force_skills.effect.MobAiControl;
 import com.rzy.dealt_force_skills.character.philosopher.Philosopher.Link;
 
 import com.rzy.dealt_force_skills.character.CharacterSelectionManager;
@@ -36,7 +37,6 @@ final class Grapple {
     LivingEntity target;
     private MobEffectInstance holdSilence;
     private int silenceExpires;
-    private boolean wasNoAi;
     private boolean hostile, credited, choking;
     private long started, deadline, chokeAt;
     private Vec3 carryStart, anchor, start, landing;
@@ -188,7 +188,6 @@ final class Grapple {
         anchor = victim.position();
         ownerAnchor = carryStart = player.position();
         HELD.put(target, this);
-        wasNoAi = victim instanceof Mob mob && mob.isNoAi() && !victim.hasEffect(ModEffects.STUN.get());
         maintainSilence();
         if (victim instanceof Mob mob) mob.getNavigation().stop();
         if (victim instanceof Player) victim.stopUsingItem();
@@ -203,7 +202,7 @@ final class Grapple {
         if (target.addEffect(new MobEffectInstance(stun, HOLD_SILENCE_TICKS, 0, false, false, true), player)) {
             holdSilence = target.getEffect(stun);
             silenceExpires = target.tickCount + HOLD_SILENCE_TICKS;
-            if (holdSilence != null && target instanceof Mob mob) mob.setNoAi(true);
+            if (holdSilence != null) MobAiControl.suspend(target);
         }
     }
 
@@ -215,7 +214,7 @@ final class Grapple {
             victim.removeEffect(stun);
         }
         holdSilence = null;
-        if (victim instanceof Mob mob && !mob.hasEffect(stun)) mob.setNoAi(wasNoAi);
+        MobAiControl.restoreIfFree(victim);
     }
 
     void free() {

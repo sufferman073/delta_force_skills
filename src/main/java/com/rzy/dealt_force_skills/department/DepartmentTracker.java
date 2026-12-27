@@ -235,12 +235,16 @@ public final class DepartmentTracker {
         if (!Double.isFinite(amount) || amount <= 0 || (!confirmedDeath&&!player.isAlive()) || player.isSpectator()) return;
         long tick = now(player);
         String event = kind + ":" + key;
+        var tasks = root(player);
         for (var task : catalog.values()) {
-            CompoundTag data = state(player, task.id());
+            if (!tasks.contains(task.id())) continue;
+            CompoundTag data = tasks.getCompound(task.id());
             if (TaskProgress.status(data, tick) != TaskProgress.Status.ACTIVE) continue;
             List<DepartmentCatalog.Objective> flat = leaves.get(task.id());
             // An unrelated outcome must not invalidate another outcome still being settled.
             if(flat.stream().noneMatch(g->g.goal().key().equals(event))&&!DepartmentChecklists.accepts(data,kind,key))continue;
+            // A saved active task can acquire a new prerequisite when a chapter is extended.
+            if(!eligible(player,task.id()))continue;
             if (!equipmentAllowed(player, task)) {
                 TaskProgress.reset(data, tick, 0, true);
                 DepartmentChecklists.initialize(player,task,data);

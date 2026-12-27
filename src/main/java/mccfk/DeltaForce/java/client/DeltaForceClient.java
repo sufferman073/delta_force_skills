@@ -3,7 +3,7 @@ package mccfk.DeltaForce.java.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.rzy.dealt_force_skills.item.DfsItemQuality;
 import com.rzy.dealt_force_skills.network.NetworkHandler;
-import mccfk.DeltaForce.java.DeltaForce;
+import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import mccfk.DeltaForce.java.compat.SubLevelProjectionHelper;
 import mccfk.DeltaForce.java.client.overlay.GroundItemOverlay;
 import mccfk.DeltaForce.java.client.overlay.ItemDescriptionLoader;
@@ -44,7 +44,7 @@ import java.util.UUID;
  * DeltaForce 客户端入口
  * Forge 1.20.1 适配版
  */
-@Mod.EventBusSubscriber(modid = DeltaForce.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = DealtForceSkillsMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class DeltaForceClient {
 
     // 鼠标中键标点系统
@@ -85,7 +85,7 @@ public final class DeltaForceClient {
 
     // ===== FORGE 总线事件（在内部类中注册，避免与主类注解冲突） =====
 
-    @Mod.EventBusSubscriber(modid = DeltaForce.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+    @Mod.EventBusSubscriber(modid = DealtForceSkillsMod.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
     public static final class ForgeEvents {
 
         @SubscribeEvent

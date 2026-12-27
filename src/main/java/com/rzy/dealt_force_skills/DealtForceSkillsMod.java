@@ -35,6 +35,7 @@ import com.rzy.dealt_force_skills.shop.DfsShopCatalog;
 import com.rzy.dealt_force_skills.shop.GhrothArmoryCatalog;
 import com.rzy.dealt_force_skills.shop.UndeadShopEntry;
 import com.rzy.dealt_force_skills.shop.SpecialOperationsBaseManager;
+import mccfk.DeltaForce.java.DeltaForce;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -74,6 +75,7 @@ public class DealtForceSkillsMod {
         com.rzy.dealt_force_skills.recipe.PotionIngredient.register();
         ModRecipeSerializers.RECIPE_SERIALIZERS.register(modBus);
         ModGameRules.register();
+        new DeltaForce(modBus);
 
         modBus.addListener(NetworkHandler::onCommonSetup);
         modBus.addListener(this::onCommonSetup);

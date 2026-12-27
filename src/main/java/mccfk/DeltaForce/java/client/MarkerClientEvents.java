@@ -3,7 +3,7 @@ package mccfk.DeltaForce.java.client;
 import com.rzy.dealt_force_skills.network.NetworkHandler;
 import com.rzy.dealt_force_skills.client.screen.GtiTradingHallScreen;
 import com.rzy.dealt_force_skills.client.screen.SpecialOperationsBaseScreen;
-import mccfk.DeltaForce.java.DeltaForce;
+import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import mccfk.DeltaForce.java.client.screen.Operator;
 import mccfk.DeltaForce.java.client.screen.WarehousePanel;
 import mccfk.DeltaForce.java.client.renderer.MarkerRenderer;
@@ -38,7 +38,7 @@ import java.util.Optional;
  * 标点客户端事件处理
  * 管理鼠标中键标点、标点渲染、登出清理等
  */
-@Mod.EventBusSubscriber(modid = DeltaForce.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = DealtForceSkillsMod.MODID, value = Dist.CLIENT)
 public final class MarkerClientEvents {
     private MarkerClientEvents() {
     }

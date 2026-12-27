@@ -104,7 +104,7 @@ public final class RaidMatches {
     public static Match match(MinecraftServer server, UUID id) { return state(server).matches.get(id); }
     public static boolean cleanupAllowed(MinecraftServer server, UUID id) {
         Match match = match(server, id);
-        return match == null || (match.phase == Phase.ENDING || match.phase == Phase.CLOSED)
+        return match == null || match.recoveryRetryAt == null && (match.phase == Phase.ENDING || match.phase == Phase.CLOSED)
                 && match.players.values().stream().noneMatch(p -> p.eligible() || p.hasAssets() && !p.settled || !p.returned && server.getPlayerList().getPlayer(p.id) != null);
     }
     public static Participant participant(ServerPlayer player) {
@@ -147,32 +147,32 @@ public final class RaidMatches {
         for (Match match : RaidMatchLedger.load(server)) {
             state.matches.put(match.id, match);
             if (match.phase != Phase.CLOSED) {
-                for (Participant p : match.players.values()) {
-                    if (p.status == Status.WAITING) { p.status = Status.CANCELLED; p.returned = true; }
-                    else if (!p.terminal()) p.status = Status.INTERRUPTED;
-                    p.observing = false;
-                }
-                match.phase = Phase.ENDING; match.error = ""; RaidMatchLedger.save(server, match);
+                interrupt(match); match.error = "";
                 // Death/extraction outcomes remain terminal; only previously eligible actors get compensation.
-                finishPending(server, match);
+                if (saveRecovery(server, match)) finishPending(server, match);
             }
         }
     }
     public static void stopping(MinecraftServer server) {
         State state = state(server); state.stopping = true; RaidLobbies.clear(server);
         for (Match match : state.matches.values()) if (match.phase != Phase.CLOSED) {
-            for (Participant p : match.players.values()) if (p.eligible()) checkpoint(server, match, p);
-            for (Participant p : match.players.values()) {
-                if (p.status == Status.WAITING) { p.status = Status.CANCELLED; p.returned = true; }
-                else if (!p.terminal()) p.status = Status.INTERRUPTED;
-                p.observing = false;
+            try {
+                for (Participant p : match.players.values()) if (p.eligible()) captureCheckpoint(server, p);
+                interrupt(match);
+                persist(server, match);
+                match.recoveryRetryAt = null;
+                finishPending(server, match);
+            } catch (RuntimeException failure) {
+                // No further ticks: leave the last durable intent and asset journal for starting()/login.
+                LOGGER.error("Raid {} shutdown incomplete, retained for restart recovery", match.id, failure);
             }
-            match.phase = Phase.ENDING; persist(server, match); finishPending(server, match);
         }
     }
     public static void loggedIn(ServerPlayer player) {
         State state = state(player.server); Match match = match(player); Participant p = match == null ? null : match.players.get(player.getUUID());
         try {
+            if (match != null && match.recoveryRetryAt != null && !saveRecovery(player.server, match))
+                throw new IllegalStateException("Raid recovery record is still pending");
             if (p != null && p.eligible() && match.phase == Phase.ACTIVE && liveMap(player.server, match)) {
                 RaidActors.reconnect(player, match, p);
                 bind(player, match, p); if (!commandsAvailable(player)) player.setGameMode(GameType.ADVENTURE);
@@ -204,7 +204,12 @@ public final class RaidMatches {
         Match match = match(player); if (match == null) return;
         Participant p = match.players.get(player.getUUID());
         if (!p.eligible() || match.phase != Phase.ACTIVE || state(player.server).stopping) return;
-        checkpoint(player.server, match, p); RaidActors.disconnect(player, match, p); persist(player.server, match);
+        try {
+            checkpoint(player.server, match, p);
+            RaidActors.disconnect(player, match, p); // Persists the body identity and snapshot itself.
+        } catch (RuntimeException failure) {
+            retainForRecovery(player.server, match, failure);
+        }
     }
     public static void tick(MinecraftServer server) {
         State state = state(server); if (state.stopping) return;
@@ -212,22 +217,43 @@ public final class RaidMatches {
         for (Match match : List.copyOf(state.matches.values())) {
             if (match.phase == Phase.CLOSED) continue;
             try {
+                if (match.recoveryRetryAt != null && (server.getTickCount() - match.recoveryRetryAt < 0 || !saveRecovery(server, match))) continue;
                 if (match.phase == Phase.PREPARING) prepareStep(server, match);
                 else if (match.phase == Phase.ACTIVE) activeTick(server, match);
                 else finishPending(server, match);
             } catch (RuntimeException failure) {
-                String error = failure.getClass().getSimpleName() + ": " + failure.getMessage();
-                if (!error.equals(match.error)) {
-                    match.error = error; LOGGER.error("Raid {} retained for safe recovery", match.id, failure);
-                    broadcast(server, match, Component.literal("本局遇到异常，正在保留记录并返还装备。"));
-                }
-                for (Participant p : match.players.values()) {
-                    if (p.status == Status.WAITING) { p.status = Status.CANCELLED; p.returned = true; }
-                    else if (!p.terminal()) p.status = Status.INTERRUPTED;
-                }
-                match.phase = Phase.ENDING;
-                try { persist(server, match); } catch (RuntimeException diskFailure) { LOGGER.error("Raid ledger retry required", diskFailure); }
+                retainForRecovery(server, match, failure);
             }
+        }
+    }
+    private static void interrupt(Match match) {
+        for (Participant p : match.players.values()) {
+            if (p.status == Status.WAITING) { p.status = Status.CANCELLED; p.returned = true; }
+            else if (!p.terminal()) p.status = Status.INTERRUPTED;
+            p.observing = false;
+        }
+        match.phase = Phase.ENDING;
+    }
+    private static void retainForRecovery(MinecraftServer server, Match match, RuntimeException failure) {
+        String error = failure.getClass().getSimpleName() + ": " + failure.getMessage();
+        if (!error.equals(match.error)) {
+            match.error = error; LOGGER.error("Raid {} retained for safe recovery", match.id, failure);
+            broadcast(server, match, Component.literal("本局遇到异常，正在保留记录并返还装备。"));
+        }
+        interrupt(match);
+        for (Participant p : match.players.values()) if (p.hasAssets() && !p.returned) state(server).recoveryBlocked.add(p.id);
+        saveRecovery(server, match);
+    }
+    private static boolean saveRecovery(MinecraftServer server, Match match) {
+        try {
+            persist(server, match);
+            if (match.recoveryRetryAt != null) LOGGER.info("Raid {} recovery record persisted, resuming settlement", match.id);
+            match.recoveryRetryAt = null;
+            return true;
+        } catch (RuntimeException failure) {
+            if (match.recoveryRetryAt == null) LOGGER.error("Raid {} recovery write blocked, holding settlement and cleanup", match.id, failure);
+            match.recoveryRetryAt = server.getTickCount() + 100;
+            return false;
         }
     }
     public static boolean cancelEntry(ServerPlayer player) {
@@ -290,9 +316,10 @@ public final class RaidMatches {
         require(liveMap(server, match), "参赛实例已经关闭");
         long now = server.overworld().getGameTime(); Runtime runtime = runtime(server, match);
         runtime.ai.holdMap();
+        boolean periodic = server.getTickCount() % 20 == 0;
         for (Participant p : match.players.values()) {
             if (!p.eligible()) { if (p.terminal() && !p.returned) finishActor(server, match, p); continue; }
-            if (p.body != null && server.getTickCount() % 20 == 0) {
+            if (p.body != null && periodic) {
                 ServerPlayer reconnecting = server.getPlayerList().getPlayer(p.id);
                 if (reconnecting != null) loggedIn(reconnecting);
             }
@@ -321,7 +348,13 @@ public final class RaidMatches {
                 if (!commandsAvailable(player) && player.gameMode.getGameModeForPlayer() != GameType.ADVENTURE) player.setGameMode(GameType.ADVENTURE);
             }
             RaidActors.tick(server, match, p);
-            if (server.getTickCount() % 20 == 0) checkpoint(server, match, p);
+            if (periodic && p.eligible()) captureCheckpoint(server, p);
+        }
+        // Coalesce all participants. Retries serialize the current match, never the failed temporary file.
+        if (match.checkpointDue(server.getTickCount()) && now < match.ends
+                && match.players.values().stream().anyMatch(Participant::eligible)) {
+            snapshot(server, match);
+            RaidMatchLedger.saveCheckpoint(server, match);
         }
         // Global deadline takes precedence over a window completing after the match has expired.
         if (now >= match.ends) {
@@ -367,17 +400,7 @@ public final class RaidMatches {
         Match match = entity instanceof ServerPlayer player ? match(player)
                 : entity instanceof RaidOfflineBodyEntity body ? match(server, body.instanceId()) : match(server, RaidAiAffinity.instance(entity));
         if (match == null) { LOGGER.error("Unowned raid death callback failed for {}", entity.getUUID(), failure); return; }
-        match.error = failure.getClass().getSimpleName() + ": " + failure.getMessage();
-        LOGGER.error("Raid {} death retained; settlement will retry", match.id, failure);
-        for (Participant p : match.players.values()) {
-            state(server).recoveryBlocked.add(p.id);
-            if (p.status == Status.WAITING) { p.status = Status.CANCELLED; p.returned = true; }
-            else if (!p.terminal()) p.status = Status.INTERRUPTED;
-            p.observing = false;
-        }
-        match.phase = Phase.ENDING;
-        try { persist(server, match); }
-        catch (RuntimeException diskFailure) { LOGGER.error("Raid death recovery ledger write will retry", diskFailure); }
+        retainForRecovery(server, match, failure);
     }
 
     public static void terminal(MinecraftServer server, Match match, Participant p, Status outcome, boolean deathCrate) {
@@ -409,7 +432,11 @@ public final class RaidMatches {
         // The asset journal's current snapshot survives independently from the world record.
         CompoundTag actual = p.status == Status.INTERRUPTED || p.actual.isEmpty() ? null : p.actual;
         RaidAssetService.SettlementResult result = RaidAssetService.prepareSettlement(server, p.id, match.id, outcome, actual);
-        if (!p.settled) { p.settled = true; persist(server, match); }
+        if (!p.settled) {
+            p.settled = true;
+            try { persist(server, match); }
+            catch (RuntimeException failure) { p.settled = false; throw failure; }
+        }
         if (p.status == Status.DEAD && match.phase == Phase.ACTIVE && liveMap(server, match)) RaidDeathCrates.create(server.getLevel(RaidInstances.DIMENSION), match.id, result.settlementId(), p.position, result.dropItems());
         return result;
     }
@@ -426,7 +453,9 @@ public final class RaidMatches {
         if (!p.assetApplied) {
             player.setHealth(Math.max(1, player.getHealth()));
             if (!RaidAssetService.applySettlement(player)) return;
-            p.assetApplied = true; persist(server, match);
+            p.assetApplied = true;
+            try { persist(server, match); }
+            catch (RuntimeException failure) { p.assetApplied = false; throw failure; }
         }
         Participant target = p.observing && match.phase == Phase.ACTIVE ? liveTeammate(match, p) : null;
         LivingEntity targetActor = target == null ? null : RaidActors.entity(server, target);
@@ -459,7 +488,10 @@ public final class RaidMatches {
         if (session.hasUUID("Instance") && session.getUUID("Instance").equals(match.id)) return false;
         // The match intent is durable before begin(). No matching asset intent means entry never mutated inventory.
         require(p.status == Status.INTERRUPTED, "Asset ownership mismatch for an established participant");
-        p.status = Status.CANCELLED; p.returned = true; p.observing = false; persist(server, match);
+        p.status = Status.CANCELLED; p.returned = true; p.observing = false;
+        try { persist(server, match); }
+        catch (RuntimeException failure) { p.status = Status.INTERRUPTED; p.returned = false; throw failure; }
+        state(server).recoveryBlocked.remove(p.id);
         return true;
     }
     private static void returnPlayer(ServerPlayer player, Match match, Participant p) {
@@ -476,7 +508,9 @@ public final class RaidMatches {
         require(player.gameMode.getGameModeForPlayer().getId() == back.gameMode(), "原游戏模式恢复失败");
         RaidActors.restoreOriginal(player, p.originalVitals);
         RaidAiAffinity.clear(player); player.server.getPlayerList().saveAll();
-        p.returned = true; p.observing = false; persist(player.server, match);
+        p.returned = true; p.observing = false;
+        try { persist(player.server, match); }
+        catch (RuntimeException failure) { p.returned = false; throw failure; }
     }
     public static void recover(ServerPlayer player) {
         Match match = match(player);
@@ -487,6 +521,7 @@ public final class RaidMatches {
             if (!p.terminal() && p.hasAssets() && !(p.eligible() && match.phase == Phase.ACTIVE && liveMap(player.server, match))) { p.status = Status.INTERRUPTED; persist(player.server, match); }
         }
         loggedIn(player);
+        require(!state(player.server).recoveryBlocked.contains(player.getUUID()), "资产恢复尚未完成，请稍后重试");
     }
     public static boolean mayOpenWoodenDoor(ServerLevel level, Entity actor, BlockPos position) {
         UUID id=RaidAiAffinity.instance(actor);
@@ -510,11 +545,14 @@ public final class RaidMatches {
         return match.players.values().stream().filter(t -> t != p && t.eligible() && t.team.equals(p.team)).findFirst().orElse(null);
     }
     private static void checkpoint(MinecraftServer server, Match match, Participant p) {
+        captureCheckpoint(server, p);
+        persist(server, match);
+    }
+    private static void captureCheckpoint(MinecraftServer server, Participant p) {
         LivingEntity actor = RaidActors.entity(server, p);
         if (actor != null) { p.position = actor.position(); p.yaw = actor.getYRot(); p.pitch = actor.getXRot(); }
         CompoundTag actual = RaidActors.actual(server, p);
         if (actual != null) { p.actual = actual; RaidAssetService.checkpoint(server, p.id, actual); }
-        persist(server, match);
     }
     private static void bind(Entity actor, Match match, Participant p) {
         RaidInstanceData.Instance instance = instance(((ServerLevel) actor.level()).getServer(), match);
@@ -531,9 +569,12 @@ public final class RaidMatches {
     private static boolean liveMap(MinecraftServer server, Match match) {
         var instance = instance(server, match); return instance != null && instance.phase == RaidInstanceData.Phase.READY && instance.error.isEmpty();
     }
-    private static void persist(MinecraftServer server, Match match) {
+    private static void snapshot(MinecraftServer server, Match match) {
         Runtime runtime = state(server).runtimes.get(match.id);
         if (runtime != null) { match.world = runtime.world.save(); match.ai = runtime.ai.save(); }
+    }
+    private static void persist(MinecraftServer server, Match match) {
+        snapshot(server, match);
         RaidMatchLedger.save(server, match);
     }
     private static void entryHint(MinecraftServer server, Match match, String status) {

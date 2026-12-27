@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.event;
 
+import com.rzy.dealt_force_skills.effect.MobAiControl;
 import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.arena.HvkAsaraArenaManager;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
@@ -1232,6 +1233,7 @@ public class CommonEvents {
     public static void onLivingTickNTwoColdDecay(LivingEvent.LivingTickEvent event) {
         if (!event.getEntity().level().isClientSide) {
             com.rzy.dealt_force_skills.character.ntwo.NTwoStateManager.tickColdDecay(event.getEntity());
+            MobAiControl.restoreIfFree(event.getEntity());
         }
     }
 

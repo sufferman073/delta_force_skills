@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.ntwo;
 
+import com.rzy.dealt_force_skills.effect.MobAiControl;
 import com.rzy.dealt_force_skills.config.DealtForceConfig;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
@@ -363,18 +364,15 @@ public final class NTwoStateManager {
     public static void onFrozenTick(LivingEntity target) {
         if (target.level().isClientSide) return;
         CompoundTag tag = coldData(target);
-        if (!tag.getBoolean("WasFrozen")) {
-            tag.putBoolean("WasFrozen", true);
-            tag.putBoolean("BeforeFreezeNoAi", target instanceof net.minecraft.world.entity.Mob mob && mob.isNoAi());
-        }
+        tag.putBoolean("WasFrozen", true);
+        MobAiControl.suspend(target);
     }
 
     public static void onFreezeEnded(LivingEntity target) {
         if (target == null) return;
         CompoundTag frozenState = coldData(target);
-        if (target instanceof net.minecraft.world.entity.Mob mob && frozenState.getBoolean("WasFrozen")) {
-            mob.setNoAi(frozenState.getBoolean("BeforeFreezeNoAi"));
-        }
+        MobAiControl.restoreIfFree(target, frozenState.contains("BeforeFreezeNoAi")
+                && !frozenState.getBoolean("BeforeFreezeNoAi"));
         frozenState.remove("WasFrozen");
         frozenState.remove("BeforeFreezeNoAi");
         if (!target.isAlive() || !target.getPersistentData().contains(COLD_TAG, Tag.TAG_COMPOUND)) {

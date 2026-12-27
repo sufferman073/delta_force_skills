@@ -1,5 +1,6 @@
 package mccfk.DeltaForce.java;
 
+import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import mccfk.DeltaForce.java.network.MarkerManager;
 import mccfk.DeltaForce.java.network.DeltaForceNetwork;
 import mccfk.DeltaForce.java.Eeconomy.EeconomyManager;
@@ -10,8 +11,6 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.InterModComms;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStartingEvent;
@@ -41,27 +40,25 @@ import java.util.Set;
  * 公共API：
  * - DeltaForce.getInstance()         获取单例
  */
-@Mod(DeltaForce.MODID)
 public class DeltaForce {
 
+    // 保留原有注册 ID、资源和局内设置的命名空间。
     public static final String MODID = "deltaforce";
 
     private static DeltaForce instance;
 
     // 设置界面白名单：df 和 dfs 为永久白名单，其他模组在主类中标注即可自动识别
-    // 标注方式：DeltaForce.registerConfigurableMod(MODID) 或 InterModComms.sendTo("deltaforce", "register_configurable", () -> MODID)
+    // 标注方式：DeltaForce.registerConfigurableMod(MODID) 或 InterModComms.sendTo(DealtForceSkillsMod.MODID, "register_configurable", () -> MODID)
     private static final Set<String> configWhitelist = new HashSet<>(Arrays.asList(
-        "deltaforce",
-        "dealt_force_skills"
+        MODID,
+        DealtForceSkillsMod.MODID
     ));
 
     // 配置提供者注册表：modId -> IConfigProvider
     private static final Map<String, IConfigProvider> configProviders = new HashMap<>();
 
-    public DeltaForce() {
+    public DeltaForce(IEventBus modEventBus) {
         instance = this;
-
-        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         // 注册 IMC 侦听：接收其他模组的"注册可配置"消息
         modEventBus.addListener(this::onInterModEnqueue);
@@ -147,7 +144,7 @@ public class DeltaForce {
      * 接收其他模组通过 IMC 发送的注册请求
      */
     private void onInterModEnqueue(InterModEnqueueEvent event) {
-        InterModComms.getMessages(MODID, method -> method.equals("register_configurable"))
+        InterModComms.getMessages(DealtForceSkillsMod.MODID, method -> method.equals("register_configurable"))
             .forEach(msg -> configWhitelist.add((String) msg.messageSupplier().get()));
     }
 

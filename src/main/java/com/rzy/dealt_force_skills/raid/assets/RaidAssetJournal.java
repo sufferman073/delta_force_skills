@@ -21,7 +21,7 @@ final class RaidAssetJournal {
     static CompoundTag read(MinecraftServer server, UUID player) {
         requireThread(server);
         Path file = file(server, player);
-        if (!Files.exists(file)) { CompoundTag fresh = new CompoundTag(); fresh.putInt("Schema", 1); return fresh; }
+        if (Files.notExists(file)) { CompoundTag fresh = new CompoundTag(); fresh.putInt("Schema", 1); return fresh; }
         try (var stream = Files.newInputStream(file)) {
             CompoundTag root = NbtIo.readCompressed(stream);
             if (root.getInt("Schema") != 1) throw new IOException("Unsupported raid asset journal schema");

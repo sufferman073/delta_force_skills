@@ -30,6 +30,12 @@ public final class DepartmentHealing {
     }
     public static void prevented(LivingEntity target,float requested) {
         float blocked=Math.max(0,Math.min(requested,target.getMaxHealth()-target.getHealth()));
-        DepartmentTasks.signal(owner(target,"nox"),"nox.heal_prevented",blocked);
+        recordPrevented(target,blocked);
+    }
+    public static void recordPrevented(LivingEntity target,float blocked) {
+        if(!Float.isFinite(blocked)||blocked<=0)return;
+        var player=owner(target,"nox");
+        DepartmentTasks.signal(player,"nox.heal_prevented.once");
+        DepartmentTasks.signal(player,"nox.heal_prevented",blocked);
     }
 }

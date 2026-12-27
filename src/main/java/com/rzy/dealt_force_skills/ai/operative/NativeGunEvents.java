@@ -18,13 +18,17 @@ import net.minecraftforge.fml.common.Mod;
 /** Bullet identity survives the last round being stowed; late allies are protected at impact. */
 @Mod.EventBusSubscriber(modid="dealt_force_skills")
 public final class NativeGunEvents {
+    private static final String MISSED_TARGET="dealt_force_skills.operative_missed_target";
     private static final String KIND="dealt_force_skills.operative_chamber_gun";
     private static final String HEALTH="dealt_force_skills.operative_chamber_hit_health";
     private NativeGunEvents(){ }
     @SubscribeEvent
     public static void joined(EntityJoinLevelEvent event){
         if(event.getLevel().isClientSide || !(event.getEntity() instanceof EntityKineticBullet bullet)
-                || !(bullet.getOwner() instanceof OperativeHost bot) || !(bot.skills() instanceof NativeChamberSkills skills))return;
+                || !(bullet.getOwner() instanceof OperativeHost bot))return;
+        if(bot instanceof OperativeEntity operative && operative.gun().missedTarget()!=null)
+            bullet.getPersistentData().putUUID(MISSED_TARGET,operative.gun().missedTarget());
+        if(!(bot.skills() instanceof NativeChamberSkills skills))return;
         var kind=ChamberTaczEnhancement.kind(bot.body().getMainHandItem());
         if(kind!=ChamberGunKind.NONE && skills.equipped()==kind)bullet.getPersistentData().putString(KIND,kind.name());
     }
@@ -33,7 +37,12 @@ public final class NativeGunEvents {
         if(!(event.getAttacker() instanceof OperativeHost bot) || bot.body().level().isClientSide
                 || !(event.getHurtEntity() instanceof LivingEntity target))return;
         if(bot instanceof com.rzy.dealt_force_skills.compat.maid.MaidSkillHost && bot.skills()==null)return;
-        if(!bot.isEnemy(target)){event.setCanceled(true);return;}
+        // Spread, movement or a point-blank muzzle can still cross the original target.
+        var data=event.getBullet().getPersistentData();
+        if(!bot.isEnemy(target) || data.hasUUID(MISSED_TARGET) && data.getUUID(MISSED_TARGET).equals(target.getUUID())) {
+            event.setCanceled(true);
+            return;
+        }
         if(!(bot.skills() instanceof NativeChamberSkills) || !event.getBullet().getPersistentData().contains(KIND))return;
         event.setHeadshotMultiplier(event.getHeadshotMultiplier()*5);
         if(ChamberGunKind.TOUR_DE_FORCE.name().equals(event.getBullet().getPersistentData().getString(KIND))){

@@ -2,11 +2,8 @@ package mccfk.DeltaForce.java.client;
 
 import mccfk.DeltaForce.java.DeltaForce;
 import mccfk.DeltaForce.java.client.screen.DfsConfigProvider;
-import mccfk.DeltaForce.java.client.screen.SettingsScreen;
 import mccfk.DeltaForce.java.item.creative.DeltaForceCreativeTabs;
-import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModLoadingContext;
 
 
 /**
@@ -19,12 +16,6 @@ public final class DeltaForceClientSetup {
     }
 
     public static void init(IEventBus modEventBus) {
-        // 注册配置界面入口（Forge 模组列表"Config"按钮 → 打开设置界面）
-        ModLoadingContext.get().registerExtensionPoint(
-            ConfigScreenHandler.ConfigScreenFactory.class,
-            () -> new ConfigScreenHandler.ConfigScreenFactory(
-                (minecraft, parent) -> new SettingsScreen(parent)));
-
         // 注册自定义掉落物配置
         CustomDropConfig.bootstrap();
         DeltaForce.registerConfigProvider(DeltaForce.MODID, new CustomDropConfigProvider());

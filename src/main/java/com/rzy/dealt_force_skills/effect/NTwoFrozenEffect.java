@@ -4,7 +4,6 @@ import com.rzy.dealt_force_skills.character.ntwo.NTwoStateManager;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 
 public class NTwoFrozenEffect extends MobEffect {
@@ -22,9 +21,6 @@ public class NTwoFrozenEffect extends MobEffect {
         NTwoStateManager.onFrozenTick(entity);
         entity.setDeltaMovement(0.0D, Math.min(0.0D, entity.getDeltaMovement().y), 0.0D);
         entity.hurtMarked = true;
-        if (entity instanceof Mob mob) {
-            mob.setNoAi(true);
-        }
     }
 
     @Override

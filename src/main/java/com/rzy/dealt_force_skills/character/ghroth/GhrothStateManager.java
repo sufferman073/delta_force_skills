@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.ghroth;
 
+import com.rzy.dealt_force_skills.effect.MobAiControl;
 import com.rzy.dealt_force_skills.motion.TacticalMotion;
 import com.rzy.dealt_force_skills.motion.TacticalMotionSync;
 
@@ -593,12 +594,13 @@ public final class GhrothStateManager {
         return level.getEntities(fallbackCenter, fallbackCenter.getBoundingBox().inflate(NOON_FALLBACK_FREEZE_RANGE));
     }
 
+    public static boolean isTimeFrozen(Mob mob) {
+        return FROZEN_ENTITIES.containsKey(mob.getUUID());
+    }
+
     private static void freezeEntity(Entity entity, long now) {
         FrozenEntityState state = FROZEN_ENTITIES.computeIfAbsent(entity.getUUID(), uuid ->
-                new FrozenEntityState(
-                        entity instanceof Mob mob && mob.isNoAi(),
-                        entity.isNoGravity()
-                ));
+                new FrozenEntityState(entity.isNoGravity()));
         state.lastTick = now;
         entity.setDeltaMovement(Vec3.ZERO);
         entity.setNoGravity(true);
@@ -611,7 +613,7 @@ public final class GhrothStateManager {
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.ghroth.ghroth_state_manager.effect.movement_slowdown.1.duration_ticks", 4), com.rzy.dealt_force_skills.config.DealtForceConfig.intValue("characters.ghroth.ghroth_state_manager.effect.movement_slowdown.1.amplifier", 10), true, false));
         }
         if (entity instanceof Mob mob) {
-            mob.setNoAi(true);
+            MobAiControl.suspend(mob);
             mob.getNavigation().stop();
             mob.setTarget(null);
         }
@@ -626,13 +628,11 @@ public final class GhrothStateManager {
                 continue;
             }
             Entity entity = level.getEntity(entry.getKey());
+            iterator.remove();
             if (entity != null) {
                 entity.setNoGravity(state.oldNoGravity);
-                if (entity instanceof Mob mob) {
-                    mob.setNoAi(state.oldNoAi);
-                }
+                if (entity instanceof Mob mob) MobAiControl.restoreIfFree(mob);
             }
-            iterator.remove();
         }
     }
 
@@ -709,12 +709,10 @@ public final class GhrothStateManager {
     }
 
     private static final class FrozenEntityState {
-        private final boolean oldNoAi;
         private final boolean oldNoGravity;
         private long lastTick;
 
-        private FrozenEntityState(boolean oldNoAi, boolean oldNoGravity) {
-            this.oldNoAi = oldNoAi;
+        private FrozenEntityState(boolean oldNoGravity) {
             this.oldNoGravity = oldNoGravity;
         }
     }
