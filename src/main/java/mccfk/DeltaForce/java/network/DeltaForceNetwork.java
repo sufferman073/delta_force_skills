@@ -7,12 +7,13 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 import mccfk.DeltaForce.java.DeltaForce;
 
 /**
  * 网络包注册器
  */
-@EventBusSubscriber(modid = DeltaForce.MODID)
+@EventBusSubscriber(modid = DealtForceSkillsMod.MODID)
 public class DeltaForceNetwork {
 
     @SubscribeEvent

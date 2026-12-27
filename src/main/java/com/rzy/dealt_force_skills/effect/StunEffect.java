@@ -2,9 +2,7 @@ package com.rzy.dealt_force_skills.effect;
 
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 
 /**
  * Neutral full-control lock used by Sineva crowd-control skills.
@@ -36,9 +34,7 @@ public class StunEffect extends MobEffect {
             entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.0, 1.0, 0.0));
         }
         entity.hurtMarked = true;
-        if (entity instanceof Mob mob) {
-            mob.setNoAi(true);
-        }
+        MobAiControl.suspend(entity);
         return true;
     }
 
@@ -52,13 +48,5 @@ public class StunEffect extends MobEffect {
         }
         entity.getPersistentData().remove(HORIZONTAL_MOVEMENT_GRACE_UNTIL);
         return false;
-    }
-
-    @Override
-    public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
-        super.onMobRemoved(entity, amplifier, reason);
-        if (entity instanceof Mob mob) {
-            mob.setNoAi(false);
-        }
     }
 }

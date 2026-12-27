@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 /**
  * 地面物品事件处理器 - 处理DF物品的地面显示
  */
-@EventBusSubscriber(modid = DeltaForce.MODID)
+@EventBusSubscriber(modid = DealtForceSkillsMod.MODID)
 public class GroundItemEvents {
 
     /**

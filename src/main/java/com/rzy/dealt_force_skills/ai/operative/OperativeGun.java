@@ -19,6 +19,10 @@ public final class OperativeGun {
     private int reloadTicks, nextReloadAttempt;
     private boolean preferHead;
     private java.util.UUID aimTarget;
+    private double missOffset;
+    private java.util.UUID missedTarget;
+
+    java.util.UUID missedTarget() { return missedTarget; }
 
     public static boolean equipped(OperativeEntity host) {
         return IGun.getIGunOrNull(host.getMainHandItem()) != null
@@ -69,10 +73,24 @@ public final class OperativeGun {
         }
         if (!target.getUUID().equals(aimTarget)) {
             aimTarget = target.getUUID();
-            preferHead = host.getRandom().nextDouble() < OperativeSettings.value(host, "head_aim_chance");
+            var random = host.getRandom();
+            // Keep the roll through cooldown/bolt retries. A successful shot clears aimTarget.
+            boolean hit = OperativeSettings.rollGunHit(random, OperativeSettings.value(host, "gun_hit_chance"));
+            preferHead = hit && random.nextDouble() < OperativeSettings.value(host, "head_aim_chance");
+            missOffset = hit ? 0 : (random.nextBoolean() ? 1 : -1) * (.55 + random.nextDouble() * .8);
         }
         Vec3 aim = firingPoint(host, host.getEyePosition(), target, preferHead);
         if (aim == null) { operator.aim(false); return; }
+        if (missOffset != 0) {
+            var start = host.getEyePosition();
+            var side = missPoint(start, target.getBoundingBox(), aim.y, missOffset);
+            if (!safeMiss(host, start, target, side)) {
+                var opposite = missPoint(start, target.getBoundingBox(), aim.y, -missOffset);
+                if (safeMiss(host, start, target, opposite)) side = opposite;
+                else side = new Vec3(aim.x, target.getBoundingBox().maxY + Math.abs(missOffset), aim.z);
+            }
+            aim = side;
+        }
         var offset = aim.subtract(host.getEyePosition());
         float yaw = (float) (Math.toDegrees(Math.atan2(offset.z, offset.x)) - 90);
         float pitch = (float) -Math.toDegrees(Math.atan2(offset.y, offset.horizontalDistance()));
@@ -84,7 +102,10 @@ public final class OperativeGun {
         host.setXRot(pitch);
         operator.aim(true);
         if (operator.getSynReloadState().getStateType().isReloading()) return;
+        var previousMiss = missedTarget;
+        missedTarget = missOffset == 0 ? null : aimTarget;
         lastResult = operator.shoot(() -> pitch, () -> yaw);
+        if (lastResult != ShootResult.SUCCESS) missedTarget = previousMiss;
         if (lastResult == ShootResult.SUCCESS) { NativeLexEvents.action(host); aimTarget = null; }
         if (lastResult == ShootResult.NEED_BOLT) operator.bolt();
         else if (lastResult == ShootResult.NO_AMMO && reserve(host, gun, stack)
@@ -92,7 +113,10 @@ public final class OperativeGun {
         else if (lastResult == ShootResult.NOT_DRAW) operator.draw(host::getMainHandItem);
     }
 
-    public void cancel(OperativeEntity host) { stop(IGunOperator.fromLivingEntity(host)); }
+    public void cancel(OperativeEntity host) {
+        aimTarget = missedTarget = null;
+        stop(IGunOperator.fromLivingEntity(host));
+    }
     private static void stop(IGunOperator operator) {
         operator.aim(false);
         if (operator.getSynReloadState().getStateType().isReloading()) operator.cancelReload();
@@ -159,6 +183,19 @@ public final class OperativeGun {
         return exposedPoint(host, start, target, true, headFirst ? new double[]{.85, .55, .22} : new double[]{.55, .85, .22});
     }
 
+    static Vec3 missPoint(Vec3 start, AABB box, double y, double offset) {
+        var center = box.getCenter();
+        var toward = center.subtract(start).multiply(1, 0, 1);
+        var side = toward.horizontalDistanceSqr() < 1.0E-6 ? new Vec3(1, 0, 0)
+                : new Vec3(-toward.z, 0, toward.x).normalize();
+        double radius = Math.hypot(box.getXsize(), box.getZsize()) * .5;
+        return new Vec3(center.x, y, center.z).add(side.scale(Math.copySign(radius, offset) + offset));
+    }
+
+    private static boolean safeMiss(OperativeEntity host, Vec3 start, LivingEntity target, Vec3 end) {
+        return unobstructed(host, start, end) && clearOfAllies(host, start, target, end);
+    }
+
     private static Vec3 exposedPoint(OperativeEntity host, Vec3 start, LivingEntity target, boolean allies, double[] heights) {
         var box = target.getBoundingBox();
         var points = new java.util.ArrayList<Vec3>();
@@ -169,15 +206,18 @@ public final class OperativeGun {
                     box.minY + box.getYsize() * height, box.getCenter().z + Math.sin(yaw) * side * sign));
         for (Vec3 end : points) {
             if (!unobstructed(host, start, end)) continue;
-            boolean safe = true;
-            if (allies) for (LivingEntity other : host.level().getEntitiesOfClass(LivingEntity.class,
-                    new AABB(start, end).inflate(.35), e -> e != host && e != target && e.isAlive())) {
-                if (!host.isEnemy(other) && (other.getBoundingBox().inflate(.35).contains(start)
-                        || other.getBoundingBox().inflate(.35).clip(start, end).isPresent())) { safe = false; break; }
-            }
-            if (safe) return end;
+            if (!allies || clearOfAllies(host, start, target, end)) return end;
         }
         return null;
+    }
+
+    private static boolean clearOfAllies(OperativeEntity host, Vec3 start, LivingEntity target, Vec3 end) {
+        for (LivingEntity other : host.level().getEntitiesOfClass(LivingEntity.class,
+                new AABB(start, end).inflate(.35), e -> e != host && e != target && e.isAlive())) {
+            var bounds = other.getBoundingBox().inflate(.35);
+            if (!host.isEnemy(other) && (bounds.contains(start) || bounds.clip(start, end).isPresent())) return false;
+        }
+        return true;
     }
 
     public static boolean unobstructed(OperativeEntity host, Vec3 start, Vec3 end) {

@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.event;
 
+import com.rzy.dealt_force_skills.effect.MobAiControl;
 import com.rzy.dealt_force_skills.DealtForceSkillsMod;
 
 import com.rzy.dealt_force_skills.advancement.DfsAchievements;
@@ -1573,6 +1574,7 @@ public class CommonEvents {
       if (event.getEntity() instanceof LivingEntity entity) {
          if (!entity.level().isClientSide) {
             NTwoStateManager.tickColdDecay(entity);
+            MobAiControl.restoreIfFree(entity);
          }
       }
    }

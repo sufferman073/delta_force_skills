@@ -14,9 +14,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -47,7 +45,6 @@ import com.rzy.dealt_force_skills.client.screen.SpecialOperationsBaseScreen;
 /**
  * DeltaForce 客户端入口
  */
-@Mod(value = DeltaForce.MODID, dist = Dist.CLIENT)
 public class DeltaForceClient {
 
     // 鼠标中键标点系统

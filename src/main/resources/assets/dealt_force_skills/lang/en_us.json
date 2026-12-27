@@ -3333,6 +3333,8 @@
   "config.dealt_force_skills.description.gameplay.operatives_attributes_damage_bonus": "0.25 increases all damage caused by NPC operatives by 25%.",
   "config.dealt_force_skills.entry.gameplay.operatives_attributes_melee_damage_bonus": "Melee Damage Bonus",
   "config.dealt_force_skills.description.gameplay.operatives_attributes_melee_damage_bonus": "Multiplied by the general bonus; 0.5 means an additional +50% melee damage.",
+  "config.dealt_force_skills.entry.gameplay.operatives_attributes_gun_hit_chance": "Gun Hit Chance (0–1)",
+  "config.dealt_force_skills.description.gameplay.operatives_attributes_gun_hit_chance": "Rolled per shot. 1 keeps normal aim and 0 fires near the target without hitting it. Head aim chance applies to aimed shots. Melee is unaffected.",
   "config.dealt_force_skills.entry.gameplay.operatives_attributes_head_aim_chance": "Head Aim Chance (0–1)",
   "config.dealt_force_skills.description.gameplay.operatives_attributes_head_aim_chance": "When both regions are exposed, 0.5 favors each equally; 0 always prefers the torso and 1 always prefers the head. If the preferred region is blocked, another exposed region may be used.",
   "config.dealt_force_skills.entry.gameplay.operatives_attributes_tacz_damage_bonus": "TaCZ Gun Damage Bonus",

@@ -6197,6 +6197,8 @@
   "config.dealt_force_skills.description.gameplay.operatives_attributes_damage_bonus": "0.25 表示所有伤害提升 25%。",
   "config.dealt_force_skills.entry.gameplay.operatives_attributes_melee_damage_bonus": "近战伤害加成",
   "config.dealt_force_skills.description.gameplay.operatives_attributes_melee_damage_bonus": "与通用加成相乘；0.5 表示额外提升 50%。",
+  "config.dealt_force_skills.entry.gameplay.operatives_attributes_gun_hit_chance": "枪械命中率（0–1）",
+  "config.dealt_force_skills.description.gameplay.operatives_attributes_gun_hit_chance": "每次开枪独立判定。1 保持原有瞄准，0 瞄向目标附近并避免命中该目标。命中时按锁头概率选择部位。近战不受影响。",
   "config.dealt_force_skills.entry.gameplay.operatives_attributes_head_aim_chance": "锁头概率（0–1）",
   "config.dealt_force_skills.description.gameplay.operatives_attributes_head_aim_chance": "头部和躯干均可射击时，0.5 表示各有 50% 的概率优先瞄准；0 只优先瞄躯干，1 只优先瞄头。首选部位被挡时仍会寻找其他可见部位。",
   "config.dealt_force_skills.entry.gameplay.operatives_attributes_tacz_damage_bonus": "TaCZ 枪械伤害加成",

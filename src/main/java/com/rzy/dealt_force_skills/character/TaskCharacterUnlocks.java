@@ -10,7 +10,7 @@ import java.util.Set;
 public final class TaskCharacterUnlocks {
     private static final String KEY = "dealt_force_skills.task_character_unlocks";
     public static final Set<String> REWARDED = Set.of(
-            ModCharacters.TEMPEST_ID, ModCharacters.VYRON_ID, ModCharacters.NOX_ID, ModCharacters.VLINDER_ID,
+            ModCharacters.TEMPEST_ID, ModCharacters.VYRON_ID, ModCharacters.WILDFIRE_ID, ModCharacters.NOX_ID, ModCharacters.VLINDER_ID,
             ModCharacters.ROVER_ID, ModCharacters.TOXIK_ID, ModCharacters.GIZMO_ID, ModCharacters.ULURU_ID,
             ModCharacters.N_TWO_ID, ModCharacters.SINEVA_ID, ModCharacters.HACKCLAW_ID, ModCharacters.RAPTOR_ID,
             ModCharacters.MORSE_ID, ModCharacters.CORPS_ID, ModCharacters.MANBA_ID, ModCharacters.UNDEAD_ID,

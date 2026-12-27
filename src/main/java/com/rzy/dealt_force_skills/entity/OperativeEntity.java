@@ -61,8 +61,9 @@ public class OperativeEntity extends PathfinderMob implements OwnableEntity, Ope
         getNavigation().setCanFloat(false);
         moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this) {
             @Override public void tick() {
+                boolean climbing = mob.onClimbable() && !mob.isInWater();
                 var route = mob.getNavigation().getPath();
-                if (mob.onClimbable() && !mob.isInWater() && route != null && !route.isDone()) {
+                if (climbing && route != null && !route.isDone()) {
                     Vec3 step = route.getNextEntityPos(mob).subtract(mob.position());
                     if (Math.abs(step.y) > 0.12 && step.horizontalDistanceSqr() < 0.36) {
                         mob.setSpeed(0); mob.setZza(0); mob.setXxa(0);
@@ -163,9 +164,10 @@ public class OperativeEntity extends PathfinderMob implements OwnableEntity, Ope
         super.tick();
         if (!level().isClientSide && isAlive()) {
             com.rzy.dealt_force_skills.ai.operative.OperativeSettings.apply(this);
-            if (!isNoAi() && !skills.locksMovement() && !medical.downed() && !getNavigation().isDone()) {
-                var next = getNavigation().getPath() == null ? null : getNavigation().getPath().getNextEntityPos(this);
-                if (next != null && onClimbable() && !isInWater() && next.y > getY() + .2) {
+            var route = getNavigation().getPath();
+            if (!isNoAi() && !skills.locksMovement() && !medical.downed() && route != null && !route.isDone()) {
+                var next = route.getNextEntityPos(this);
+                if (onClimbable() && !isInWater() && next.y > getY() + .2) {
                     setDeltaMovement(getDeltaMovement().x, Math.max(getDeltaMovement().y, .2), getDeltaMovement().z);
                 }
                 if (horizontalCollision && onGround()) getJumpControl().jump();
@@ -225,9 +227,12 @@ public class OperativeEntity extends PathfinderMob implements OwnableEntity, Ope
     @Override
     public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
         if (ModCharacters.HACKCLAW_ID.equals(characterId())) {
-            String path = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getKey(sound).getPath();
-            if (path.endsWith(".step") || path.endsWith(".fall") || path.contains(".step.") || path.contains(".fall.")
-                    || path.contains("small_fall") || path.contains("big_fall") || path.contains("splash") || path.contains("swim")) volume *= 0.4F;
+            var key = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getKey(sound);
+            if (key != null) {
+                String path = key.getPath();
+                if (path.endsWith(".step") || path.endsWith(".fall") || path.contains(".step.") || path.contains(".fall.")
+                        || path.contains("small_fall") || path.contains("big_fall") || path.contains("splash") || path.contains("swim")) volume *= 0.4F;
+            }
         }
         super.playSound(sound, volume, pitch);
     }

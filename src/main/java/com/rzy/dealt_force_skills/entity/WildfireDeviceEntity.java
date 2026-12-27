@@ -55,7 +55,10 @@ public final class WildfireDeviceEntity extends Entity implements ItemSupplier, 
         tag.putDouble("Height",Math.min(64,WildfireConfig.number("smoke.height",3)));
         cloud.entityData.set(DATA,tag);
         if(ring)position=position.add(owner.getLookAngle().multiply(1,0,1).normalize().scale((front-back)/2));
-        cloud.setPos(position);cloud.noPhysics=true;((ServerLevel)owner.level()).addFreshEntity(cloud);return cloud;
+        cloud.setPos(position);cloud.noPhysics=true;
+        if(((ServerLevel)owner.level()).addFreshEntity(cloud) && ring)
+            com.rzy.dealt_force_skills.department.DepartmentTasks.signal(owner,"wildfire.smoke.ring");
+        return cloud;
     }
     private void createRingClouds(){
         if(!(level() instanceof ServerLevel level)||ringCloudsCreated)return;

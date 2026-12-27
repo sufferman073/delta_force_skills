@@ -2,12 +2,8 @@ package mccfk.DeltaForce.java.client;
 
 import mccfk.DeltaForce.java.DeltaForce;
 import mccfk.DeltaForce.java.client.screen.DfsConfigProvider;
-import mccfk.DeltaForce.java.client.screen.SettingsScreen;
 import mccfk.DeltaForce.java.item.creative.DeltaForceCreativeTabs;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
 
 
 /**
@@ -19,10 +15,8 @@ public final class DeltaForceClientSetup {
     private DeltaForceClientSetup() {
     }
 
-    public static void init(IEventBus modEventBus, ModContainer modContainer) {
-        // 注册配置界面入口（NeoForge 模组列表"Config"按钮 → 打开设置界面）
-        modContainer.registerExtensionPoint(IConfigScreenFactory.class,
-            (minecraft, parent) -> new SettingsScreen(parent));
+    public static void init(IEventBus modEventBus) {
+        new DeltaForceClient(modEventBus);
 
         // 注册自定义掉落物配置
         CustomDropConfig.bootstrap();

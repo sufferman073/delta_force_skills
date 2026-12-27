@@ -34,6 +34,7 @@ import com.rzy.dealt_force_skills.shop.DfsShopCatalog;
 import com.rzy.dealt_force_skills.shop.GhrothArmoryCatalog;
 import com.rzy.dealt_force_skills.shop.UndeadShopEntry;
 import com.rzy.dealt_force_skills.shop.SpecialOperationsBaseManager;
+import mccfk.DeltaForce.java.DeltaForce;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -69,6 +70,7 @@ public class DealtForceSkillsMod {
         ModRecipeSerializers.RECIPE_SERIALIZERS.register(modBus);
         ModRecipeSerializers.INGREDIENT_TYPES.register(modBus);
         ModGameRules.register();
+        new DeltaForce(modBus);
 
         modBus.addListener(this::onCommonSetup);
         modBus.addListener(this::registerEntityAttributes);

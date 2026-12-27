@@ -129,12 +129,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_license            : mod_license,
             mod_version            : mod_version,
             mod_authors            : mod_authors,
-            mod_description        : mod_description,
-            dfmod_id               : dfmod_id,
-            dfmod_name             : dfmod_name,
-            dfmod_version          : dfmod_version,
-            dfmod_authors          : dfmod_authors,
-            dfmod_description      : dfmod_description
+            mod_description        : mod_description
     ]
     inputs.properties replaceProperties
     expand replaceProperties

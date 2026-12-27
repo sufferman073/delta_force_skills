@@ -1,5 +1,6 @@
 package com.rzy.dealt_force_skills.character.wildfire;
 
+import com.rzy.dealt_force_skills.department.DepartmentTasks;
 import com.rzy.dealt_force_skills.skill.ToolHandCue;
 import com.rzy.dealt_force_skills.skill.ToolHandRelease;
 
@@ -133,7 +134,10 @@ public final class WildfireStateManager {
         Vec3 look=player.getLookAngle().normalize();device.setPos(player.getEyePosition().add(look.scale(.6)).add(0,-.1,0));
         device.setDeltaMovement(look.scale(WildfireConfig.number(high?"projectile.high_speed":"projectile.low_speed",high?1.55:1.05))
                 .add(0,WildfireConfig.number(high?"projectile.high_lift":"projectile.low_lift",high?.3:.08),0));
-        if(ToolHandRelease.spawned(player.serverLevel().addFreshEntity(device), player, smoke ? ToolHandCue.WILDFIRE_SMOKE : ToolHandCue.WILDFIRE_HE))consume(player,s,smoke);
+        if(ToolHandRelease.spawned(player.serverLevel().addFreshEntity(device), player, smoke ? ToolHandCue.WILDFIRE_SMOKE : ToolHandCue.WILDFIRE_HE)) {
+            consume(player,s,smoke);
+            if(smoke) DepartmentTasks.signal(player,"wildfire.smoke.throw");
+        }
         s.tool=0;sound(player,smoke?ModSounds.WILDFIRE_SMOKE_THROW.get():ModSounds.WILDFIRE_GRENADE_THROW.get(),1);
     }
     private static void stowTool(ServerPlayer player,State s) {
@@ -205,6 +209,10 @@ public final class WildfireStateManager {
         Vec3 look=player.getLookAngle().multiply(1,0,1).normalize();
         return delta.dot(look)>=Math.cos(Math.toRadians(Math.min(180,WildfireConfig.number("core.front_half_angle_degrees",90))));
     }
+    public static boolean atMaxCharge(ServerPlayer player) {
+        State s=STATES.get(player);
+        return s!=null && s.phase>=2 && s.age>=WildfireConfig.ticks("core.acceleration_ticks",200);
+    }
     public static double speedBonus(int age) {
         double start=WildfireConfig.number("core.initial_speed_bonus",.1),max=WildfireConfig.number("core.max_speed_bonus",2.5);
         return start+(max-start)*Math.min(1,Math.max(0,(double)age/WildfireConfig.ticks("core.acceleration_ticks",200)));
@@ -251,7 +259,9 @@ public final class WildfireStateManager {
             }
         }
         s.previous=player.position();updateAttributes(player,s);
-        player.getPersistentData().put(DATA,snapshot(player));
+        CompoundTag snapshot=snapshot(player);
+        player.getPersistentData().put(DATA,snapshot);
+        if(snapshot.getBoolean("Passive")) DepartmentTasks.signal(player,"wildfire.passive.tick");
         if(player.tickCount%2==0)sync(player);
     }
     private static void updateAttributes(ServerPlayer p,State s) {
